@@ -33,7 +33,7 @@ When `publish` raises `AmqpDisconnectedError`, that `alert.normalized` attempt i
 
 ## Run
 
-RabbitMQ and the registry come from `stack/common.services.yaml`.
+The broker and the registry come from `stack/common.services.yaml`.
 
 ```bash
 docker run --rm \

@@ -68,7 +68,7 @@ kontiki_monitor:
 
 ## Run
 
-RabbitMQ and the registry come from `stack/common.services.yaml`. `config/default.yaml` is the service file. `config/embedded.yaml` adds the demo fleet and HTTP silences on port 8091.
+The broker and the registry come from `stack/common.services.yaml`. `config/default.yaml` is the service file. `config/embedded.yaml` adds the demo fleet and HTTP silences on port 8091.
 
 ```bash
 docker run --rm \

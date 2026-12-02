@@ -1,9 +1,9 @@
 # Embedded alerting stack owned by kontiki-monitor.
 #
-# Assembles: RabbitMQ + Registry + kontiki-monitor + Boomerang (subscription,
+# Assembles: LavinMQ + Registry + kontiki-monitor + Boomerang (subscription,
 # alert-engine, email, telegram) + demo-app + MailHog.
 #
-# Boomerang runtime images install kontiki-boomerang from PyPI (no sibling checkout).
+# Boomerang runtime images install the service packages from PyPI (no sibling checkout).
 # Liveness: Kontiki 1.3+ GET /live/<service_name> on the registry.
 #
 #   make stack-up
@@ -17,19 +17,16 @@ x-boomerang-image: &boomerang-image
   image: kontiki-monitor-boomerang:local
 
 services:
-  rabbitmq:
-    image: rabbitmq:4.3-management
-    container_name: km-rabbitmq
+  lavinmq:
+    image: cloudamqp/lavinmq:2.11.1
+    container_name: km-lavinmq
     ports:
       - "5672:5672"
       - "15672:15672"
-    environment:
-      RABBITMQ_DEFAULT_USER: guest
-      RABBITMQ_DEFAULT_PASS: guest
     healthcheck:
-      test: ["CMD", "rabbitmq-diagnostics", "ping"]
+      test: ["CMD", "lavinmqctl", "status"]
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 20
 
   kontiki-registry:
@@ -41,7 +38,7 @@ services:
     command: >
       kontiki_registry --config /stack/common.docker.yaml --config /stack/kontiki_registry.yaml
     depends_on:
-      rabbitmq:
+      lavinmq:
         condition: service_healthy
     volumes:
       - ./stack:/stack:ro
@@ -74,7 +71,7 @@ services:
       --config /stack/common.services.yaml
       --config /stack/subscription.yaml
     depends_on:
-      rabbitmq:
+      lavinmq:
         condition: service_healthy
       kontiki-registry:
         condition: service_healthy
@@ -103,7 +100,7 @@ services:
       --config /stack/common.services.yaml
       --config /stack/email_notifier.yaml
     depends_on:
-      rabbitmq:
+      lavinmq:
         condition: service_healthy
       kontiki-registry:
         condition: service_healthy
@@ -131,7 +128,7 @@ services:
       sh -c 'EXTRA=""; if [ -f /stack/telegram_notifier_bot_token.yaml ]; then EXTRA="--config /stack/telegram_notifier_bot_token.yaml"; fi;
       exec boomerang-telegram-notifier --config /stack/common.services.yaml --config /stack/telegram_notifier.yaml $$EXTRA'
     depends_on:
-      rabbitmq:
+      lavinmq:
         condition: service_healthy
       kontiki-registry:
         condition: service_healthy
@@ -158,7 +155,7 @@ services:
       --config /stack/common.services.yaml
       --config /stack/alert_engine.yaml
     depends_on:
-      rabbitmq:
+      lavinmq:
         condition: service_healthy
       kontiki-registry:
         condition: service_healthy
@@ -191,7 +188,7 @@ services:
       --config /config/default.yaml
       --config /config/embedded.yaml
     depends_on:
-      rabbitmq:
+      lavinmq:
         condition: service_healthy
       kontiki-registry:
         condition: service_healthy
@@ -226,7 +223,7 @@ services:
       --config /stack/common.services.yaml
       --config /stack/demo_app.yaml
     depends_on:
-      rabbitmq:
+      lavinmq:
         condition: service_healthy
       kontiki-registry:
         condition: service_healthy
