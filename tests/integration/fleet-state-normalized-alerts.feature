@@ -31,7 +31,7 @@ Feature: Detect fleet expectation failures as normalized alerts
           level: DEBUG
           handlers:
             - file
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 8
         expected_services:

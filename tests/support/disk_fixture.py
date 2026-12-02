@@ -178,9 +178,9 @@ def make_path_unavailable(fixture, container_path):
 
 def start_host_check_disk_container(config, amqp_disconnected=False):
     ensure_host_check_image()
-    paths = list(((config.get("host-check") or {}).get("paths")) or [])
+    paths = list(((config.get("host_check") or {}).get("paths")) or [])
     if not paths:
-        raise RuntimeError("host-check.paths required for disk fixture container")
+        raise RuntimeError("host_check.paths required for disk fixture container")
 
     work = tempfile.mkdtemp(prefix="km-disk-")
     host_by_container = {}

@@ -6,20 +6,20 @@ A service missing from the fleet, or short of active instances, opens `expected_
 
 Framework options (`kontiki.*`) are documented with Kontiki. Restart the service after a YAML change.
 
-## `kontiki-monitor`
+## `kontiki_monitor`
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `kontiki-monitor.category` | `kontiki.registry` | Alert category on `alert.normalized`, and in the subscription catalog. |
-| `kontiki-monitor.poll_interval_seconds` | *(required)* | Seconds between the fleet poll and the exception-fingerprint recover sweep. Shipped configs use `30`. |
-| `kontiki-monitor.alert_ttl_hours` | unset | TTL hours written on `expires_at`. Omit or null leaves alerts without an expiry. |
-| `kontiki-monitor.expected_services` | `{}` | Fleet expectations. An empty map leaves the fleet poll off. Lifecycle and exception alerts still run. |
-| `kontiki-monitor.exception_recover_after_seconds` | `300` | Quiet seconds before `exception_recorded` is published again with `resolution=recovered`. |
-| `kontiki-monitor.silences_path` | `silences.json` | JSON file of silences, in the process directory. A missing file is an empty set. A corrupt file fails setup. |
-| `kontiki-monitor.sentinel` | unset | External heartbeat. Omit the block and no POST runs. |
+| `kontiki_monitor.category` | `kontiki.registry` | Alert category on `alert.normalized`, and in the subscription catalog. |
+| `kontiki_monitor.poll_interval_seconds` | *(required)* | Seconds between the fleet poll and the exception-fingerprint recover sweep. Shipped configs use `30`. |
+| `kontiki_monitor.alert_ttl_hours` | unset | TTL hours written on `expires_at`. Omit or null leaves alerts without an expiry. |
+| `kontiki_monitor.expected_services` | `{}` | Fleet expectations. An empty map leaves the fleet poll off. Lifecycle and exception alerts still run. |
+| `kontiki_monitor.exception_recover_after_seconds` | `300` | Quiet seconds before `exception_recorded` is published again with `resolution=recovered`. |
+| `kontiki_monitor.silences_path` | `silences.json` | JSON file of silences, in the process directory. A missing file is an empty set. A corrupt file fails setup. |
+| `kontiki_monitor.sentinel` | unset | External heartbeat. Omit the block and no POST runs. |
 
 ```yaml
-kontiki-monitor:
+kontiki_monitor:
   category: kontiki.registry
   poll_interval_seconds: 30
   expected_services:
@@ -35,7 +35,7 @@ When `publish` raises `AmqpDisconnectedError`, that `alert.normalized` attempt i
 
 Silences are runtime state under `silences_path`, added and cleared over RPC or HTTP. They are kept across restarts.
 
-### `kontiki-monitor.expected_services`
+### `kontiki_monitor.expected_services`
 
 Map of Registry service name → spec.
 
@@ -46,7 +46,7 @@ Map of Registry service name → spec.
 
 A missing service emits `expected_service_missing`. Too few active instances emit `insufficient_active_instances`. Each edge is published once.
 
-### `kontiki-monitor.sentinel`
+### `kontiki_monitor.sentinel`
 
 When the block is present, a task calls Registry `get_services` and, only if that call returns, POSTs an empty body to `url` with `Authorization: Bearer {token}`. The client timeout is 10 seconds. A 2xx status is success. Any other status, a connection error, or a timeout is a failed POST. A failed `get_services` does not POST and does not count as a failed POST.
 
@@ -59,7 +59,7 @@ When the block is present, a task calls Registry `get_services` and, only if tha
 Three consecutive failed POSTs publish `sentinel_unreachable` once (`alert_id` `sentinel:unreachable`, severity `critical`, `attributes.resolution=open`, `attributes.sentinel_url` set to `url`). Further failures stay quiet. A successful POST before the third failure clears the streak. The first success while the alert is open publishes the same `alert_id` at severity `low`, with `attributes.resolution=recovered`. The subscription catalog exposes criterion `sentinel_url` (`eq`, `contains`).
 
 ```yaml
-kontiki-monitor:
+kontiki_monitor:
   sentinel:
     url: https://sentinel.example/watchdogs/prod/heartbeat
     token: "change-me"
@@ -74,7 +74,7 @@ RabbitMQ and the registry come from `stack/common.services.yaml`. `config/defaul
 docker run --rm \
   -v "$PWD/stack:/stack:ro" \
   -v "$PWD/config:/config:ro" \
-  ghcr.io/kontiki-org/kontiki-monitor:3.0.0 \
+  ghcr.io/kontiki-org/kontiki-monitor:3.1.0 \
   --config /stack/common.services.yaml \
   --config /config/default.yaml \
   --config /config/embedded.yaml

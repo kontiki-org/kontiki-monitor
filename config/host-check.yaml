@@ -2,7 +2,7 @@ kontiki:
   registration:
     group: platform
 
-host-check:
+host_check:
   # Stable alias for subscriptions / alert_id (not necessarily OS hostname).
   host: "local"
   category: "kontiki.host"

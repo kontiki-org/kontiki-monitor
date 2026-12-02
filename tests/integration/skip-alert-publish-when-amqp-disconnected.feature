@@ -31,7 +31,7 @@ Feature: Skip alert.normalized when the Messenger is disconnected
         root:
           handlers: [file]
           level: INFO
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 30
       """
@@ -66,7 +66,7 @@ Feature: Skip alert.normalized when the Messenger is disconnected
         root:
           handlers: [file]
           level: INFO
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 8
         expected_services:
@@ -98,7 +98,7 @@ Feature: Skip alert.normalized when the Messenger is disconnected
         root:
           handlers: [file]
           level: INFO
-      host-check:
+      host_check:
         host: "edge-1"
         category: "kontiki.host"
         poll_interval_seconds: 8

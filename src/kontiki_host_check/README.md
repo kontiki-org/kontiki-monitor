@@ -4,20 +4,20 @@ host-check-service watches disk usage on the paths you choose and publishes `ale
 
 Framework options (`kontiki.*`) are documented with Kontiki. Restart the service after a YAML change. Paths are measured inside the process: mount each host directory on the path listed in the config.
 
-## `host-check`
+## `host_check`
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `host-check.host` | *(required)* | Stable alias stored on the alert and used in `alert_id`. |
-| `host-check.paths` | *(required)* | Non-empty list of absolute paths to measure. |
-| `host-check.warning_used_percent` | `90` | Used-percent threshold for severity `warning` (`1..100`). |
-| `host-check.critical_used_percent` | `95` | Used-percent threshold for severity `critical`. Must be at least `warning_used_percent`. |
-| `host-check.category` | `kontiki.host` | Alert category on `alert.normalized`. |
-| `host-check.poll_interval_seconds` | *(required)* | Seconds between disk polls. Shipped configs use `30`. |
-| `host-check.alert_ttl_hours` | unset | TTL hours written on `expires_at`. Omit or null leaves alerts without an expiry. |
+| `host_check.host` | *(required)* | Stable alias stored on the alert and used in `alert_id`. |
+| `host_check.paths` | *(required)* | Non-empty list of absolute paths to measure. |
+| `host_check.warning_used_percent` | `90` | Used-percent threshold for severity `warning` (`1..100`). |
+| `host_check.critical_used_percent` | `95` | Used-percent threshold for severity `critical`. Must be at least `warning_used_percent`. |
+| `host_check.category` | `kontiki.host` | Alert category on `alert.normalized`. |
+| `host_check.poll_interval_seconds` | *(required)* | Seconds between disk polls. Shipped configs use `30`. |
+| `host_check.alert_ttl_hours` | unset | TTL hours written on `expires_at`. Omit or null leaves alerts without an expiry. |
 
 ```yaml
-host-check:
+host_check:
   host: local
   category: kontiki.host
   poll_interval_seconds: 30
@@ -39,7 +39,7 @@ RabbitMQ and the registry come from `stack/common.services.yaml`.
 docker run --rm \
   -v "$PWD/stack:/stack:ro" \
   -v "$PWD/config:/config:ro" \
-  ghcr.io/kontiki-org/host-check-service:1.0.0 \
+  ghcr.io/kontiki-org/host-check-service:1.1.0 \
   --config /stack/common.services.yaml \
   --config /config/host-check.yaml
 ```

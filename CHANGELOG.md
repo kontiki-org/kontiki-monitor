@@ -1,5 +1,16 @@
 # Changelog
 
+## [kontiki-monitor/3.1.0] - 2026-12-02
+
+- Requires Kontiki `>=2.6.0,<3.0.0`.
+- The configuration key is `kontiki_monitor`. `kontiki-monitor` is not a configuration key. An unknown key under `kontiki_monitor` prevents startup.
+- `expected_services` `min_active` below 1 prevents startup.
+
+## [host-check-service/1.1.0] - 2026-12-02
+
+- Requires Kontiki `>=2.6.0,<3.0.0`.
+- The configuration key is `host_check`. `host-check` is not a configuration key. An unknown key under `host_check` prevents startup.
+
 ## Repository — 2026-10-10
 
 - Each service README lists that service's configuration keys. Removes

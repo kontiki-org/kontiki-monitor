@@ -4,7 +4,7 @@ Feature: Alert silences persist on disk
   As an operator
   I want silenced service names stored in a JSON file that matches list_silences
 
-  Optional config key kontiki-monitor.silences_path (default silences.json in
+  Optional config key kontiki_monitor.silences_path (default silences.json in
   the process cwd). Missing file is an empty set. Invalid file is fail fast.
 
   Background:
@@ -34,7 +34,7 @@ Feature: Alert silences persist on disk
           level: DEBUG
           handlers:
             - file
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 8
         silences_path: "[CURRENT_DIR]/silences.json"

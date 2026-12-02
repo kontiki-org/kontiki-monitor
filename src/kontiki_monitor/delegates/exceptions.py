@@ -1,60 +1,52 @@
 """Exception fingerprint open/recover edges for registry.exception.recorded."""
 
 import hashlib
+import logging
 from datetime import datetime, timedelta, timezone
 
 from boomerang_contracts.alert.normalized import NormalizedAlert
+from kontiki.delegate import ServiceDelegate
 
-from kontiki_monitor.alert_mapping import EXCEPTION_RECORDED, _parse_timestamp, _text
 from kontiki_monitor.names import KONTIKI_MONITOR_SERVICE_NAME
 
-EXCEPTION_RECOVER_AFTER_SECONDS = 300
-EXCEPTION_RECOVER_AFTER_CONFIG_KEY = (
-    "%s.exception_recover_after_seconds" % KONTIKI_MONITOR_SERVICE_NAME
-)
+REGISTRY_EVENT_EXCEPTION_RECORDED = "registry.exception.recorded"
+
+_EXCEPTION_RECORDED = "exception_recorded"
 
 
-def exception_short_hash(exception_type, message):
-    digest = hashlib.sha256(
-        ("%s\0%s" % (exception_type, message)).encode("utf-8")
-    ).hexdigest()
-    return digest[:12]
+class ExceptionsDelegate(ServiceDelegate):
+    """Exception fingerprint open/recover edges for registry.exception.recorded."""
 
-
-def exception_alert_id(service_name, exception_type, message):
-    return "exception:%s:%s" % (
-        service_name,
-        exception_short_hash(exception_type, message),
-    )
-
-
-def _fingerprint_key(service_name, exception_type, message):
-    return (service_name, exception_type, message)
-
-
-class ExceptionFingerprintTracker:
-    """Track open exception fingerprints; emit NormalizedAlert on edges only."""
-
-    def __init__(
-        self,
-        category,
-        recover_after_seconds=EXCEPTION_RECOVER_AFTER_SECONDS,
-        ttl_hours=None,
-        source=KONTIKI_MONITOR_SERVICE_NAME,
-    ):
-        self._category = category
-        self._recover_after = timedelta(seconds=recover_after_seconds)
-        self._ttl_hours = ttl_hours
-        self._source = source
+    async def setup(self):
+        monitor = self.container.settings.kontiki_monitor
+        self.category = monitor.category
+        self._ttl_hours = monitor.alert_ttl_hours
+        self._recover_after_seconds = monitor.exception_recover_after_seconds
+        self._recover_after = timedelta(seconds=self._recover_after_seconds)
         self._open = {}
+        logging.info(
+            "Exceptions configured category=%s ttl_hours=%s "
+            "exception_recover_after_seconds=%s",
+            self.category,
+            self._ttl_hours,
+            self._recover_after_seconds,
+        )
 
-    def observe(self, payload, silenced=None, now=None):
+    def list_open_alerts(self):
+        alerts = [state["alert"] for state in self._open.values()]
+        return sorted(alerts, key=lambda alert: alert.alert_id)
+
+    def drop_service(self, service_name):
+        name = _text(service_name)
+        for key in list(self._open):
+            if key[0] == name:
+                del self._open[key]
+
+    def observe(self, payload):
         if not isinstance(payload, dict):
             return []
-        if now is None:
-            now = datetime.now(timezone.utc)
-
-        silenced_names = set(silenced or [])
+        now = datetime.now(timezone.utc)
+        silenced_names = self.container.silences.names()
         self._drop_silenced(silenced_names)
 
         service_name = _text(payload.get("service_name"))
@@ -68,7 +60,7 @@ class ExceptionFingerprintTracker:
         exception_type = _text(payload.get("exception_type"))
         message = _text(payload.get("message"))
         occurred_at = _parse_timestamp(payload.get("timestamp"))
-        key = _fingerprint_key(service_name, exception_type, message)
+        key = (service_name, exception_type, message)
 
         alerts = []
         previous = self._open.get(key)
@@ -118,16 +110,6 @@ class ExceptionFingerprintTracker:
             del self._open[key]
         return alerts
 
-    def drop_service_without_recover(self, service_name):
-        name = _text(service_name)
-        for key in list(self._open):
-            if key[0] == name:
-                del self._open[key]
-
-    def list_open_alerts(self):
-        alerts = [state["alert"] for state in self._open.values()]
-        return sorted(alerts, key=lambda alert: alert.alert_id)
-
     def _drop_silenced(self, silenced_names):
         for key in list(self._open):
             if key[0] in silenced_names:
@@ -161,10 +143,10 @@ class ExceptionFingerprintTracker:
         if self._ttl_hours is not None and self._ttl_hours > 0:
             expires_at = occurred_at + timedelta(hours=self._ttl_hours)
         return NormalizedAlert(
-            alert_id=exception_alert_id(service_name, exception_type, message),
-            source=self._source,
-            category=self._category,
-            event_type=EXCEPTION_RECORDED,
+            alert_id=_exception_alert_id(service_name, exception_type, message),
+            source=KONTIKI_MONITOR_SERVICE_NAME,
+            category=self.category,
+            event_type=_EXCEPTION_RECORDED,
             severity=severity,
             occurred_at=occurred_at,
             title=title,
@@ -173,3 +155,32 @@ class ExceptionFingerprintTracker:
             attributes=attributes,
             expires_at=expires_at,
         )
+
+
+def _parse_timestamp(value):
+    if isinstance(value, datetime):
+        if value.tzinfo is None:
+            return value.replace(tzinfo=timezone.utc)
+        return value
+    if isinstance(value, str):
+        text = value.strip()
+        if text.endswith("Z"):
+            text = text[:-1] + "+00:00"
+        parsed = datetime.fromisoformat(text)
+        if parsed.tzinfo is None:
+            return parsed.replace(tzinfo=timezone.utc)
+        return parsed
+    return datetime.now(timezone.utc)
+
+
+def _text(value):
+    if value is None:
+        return ""
+    return str(value).strip()
+
+
+def _exception_alert_id(service_name, exception_type, message):
+    digest = hashlib.sha256(
+        ("%s\0%s" % (exception_type, message)).encode("utf-8")
+    ).hexdigest()
+    return "exception:%s:%s" % (service_name, digest[:12])

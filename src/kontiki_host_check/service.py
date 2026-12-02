@@ -1,9 +1,11 @@
 import logging
 
-from boomerang_contracts.alert.normalized import ALERT_NORMALIZED_EVENT
+from boomerang_contracts.alert.catalog import AlertConnectorCatalog
+from boomerang_contracts.alert.normalized import ALERT_NORMALIZED_EVENT, NormalizedAlert
 from kontiki.messaging import AmqpDisconnectedError, Messenger, rpc
 from kontiki.task.task import task
 
+from kontiki_host_check.config import HostCheckServiceConfig
 from kontiki_host_check.delegate import HostCheckDelegate
 from kontiki_host_check.disk_state import DISK_POLL_INTERVAL_CONFIG_KEY
 from kontiki_host_check.names import HOST_CHECK_SERVICE_NAME
@@ -11,15 +13,18 @@ from kontiki_host_check.names import HOST_CHECK_SERVICE_NAME
 
 class HostCheckService:
     name = HOST_CHECK_SERVICE_NAME
+    config_model = HostCheckServiceConfig
     delegate = HostCheckDelegate()
     messenger = Messenger()
 
     @rpc
-    async def get_alert_subscription_catalog(self):
+    async def get_alert_subscription_catalog(self) -> AlertConnectorCatalog:
+        """Return the disk alert types and the criteria a subscription can match."""
         return self.delegate.get_alert_subscription_catalog()
 
     @rpc
-    async def list_open_alerts(self):
+    async def list_open_alerts(self) -> list[NormalizedAlert]:
+        """Return the open disk alerts on this host, sorted by alert_id."""
         return self.delegate.list_open_alerts()
 
     @task(interval=DISK_POLL_INTERVAL_CONFIG_KEY, immediate=True)
