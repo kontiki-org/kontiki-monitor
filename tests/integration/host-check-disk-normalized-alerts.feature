@@ -39,7 +39,7 @@ Feature: Detect high disk occupation as normalized alerts
           level: DEBUG
           handlers:
             - file
-      host-check:
+      host_check:
         host: "edge-1"
         category: "kontiki.host"
         poll_interval_seconds: 8

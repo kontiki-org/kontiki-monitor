@@ -33,7 +33,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
           level: DEBUG
           handlers:
             - file
-      host-check:
+      host_check:
         host: "edge-1"
         category: "kontiki.host"
         poll_interval_seconds: 8
