@@ -25,9 +25,9 @@ Images:
 
 | Image | Source |
 |---|---|
-| `kontiki-monitor:local` | this repo `Dockerfile` (`boomerang-contracts` from PyPI) |
-| `kontiki-monitor-boomerang:local` | `Dockerfile.boomerang` (`kontiki-boomerang>=2.1.0` from PyPI) |
-| `kontiki-monitor-registry:local` | `Dockerfile.kontiki-registry` (`kontiki>=1.4.0` from PyPI) |
+| `kontiki-monitor:local` | this repo `Dockerfile` (`kontiki>=2.6.0,<3.0.0`, `boomerang-contracts>=2.0.0,<3.0.0`) |
+| `kontiki-monitor-boomerang:local` | `Dockerfile.boomerang` (`kontiki-boomerang>=2.1.0,<3.0.0`, `kontiki>=2.0.0,<3.0.0`) |
+| `kontiki-monitor-registry:local` | `Dockerfile.kontiki-registry` (`kontiki>=2.0.0,<3.0.0`) |
 
 Liveness probes use registry `GET /live/<service_name>` (Kontiki 1.3+), including `GET /live/ServiceRegistry` for the registry itself.
 
@@ -59,7 +59,7 @@ make demo-app-degrade
 make demo-app-recover
 ```
 
-`make demo-app-*` runs `python -m boomerang.testing.demo_app.cli` inside `kontiki-monitor-boomerang:local` with `--network host` (RPC over `localhost:5672`).
+`make demo-app-*` calls `demo_app.cli` from this repository. The RPC reaches `demo-app-service` over AMQP on `localhost:5672`.
 
 ## Telegram
 

@@ -39,7 +39,7 @@ RabbitMQ and the registry come from `stack/common.services.yaml`.
 docker run --rm \
   -v "$PWD/stack:/stack:ro" \
   -v "$PWD/config:/config:ro" \
-  ghcr.io/kontiki-org/host-check-service:1.0.0 \
+  ghcr.io/kontiki-org/host-check-service:1.1.0 \
   --config /stack/common.services.yaml \
   --config /config/host-check.yaml
 ```
