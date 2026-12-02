@@ -8,6 +8,9 @@ kontiki:
 app:
   # Declarative ops subscriptions (rule id → entry). Matching endpoints are
   # deduplicated on (channel, endpoint_key).
+  notification_channels:
+    - email-notifier-service
+    - telegram-notifier-service
   subscriptions:
     demo-app-degraded:
       category: kontiki.registry

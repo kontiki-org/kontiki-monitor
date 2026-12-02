@@ -25,14 +25,14 @@ lint:
 
 check: fmt lint
 
-# RabbitMQ only — Behave owns ServiceRegistryMock (do not start a real Registry).
+# LavinMQ only — Behave owns ServiceRegistryMock (do not start a real Registry).
 run-amqp:
-	docker compose up -d --wait --wait-timeout 180 rabbitmq
+	docker compose up -d --wait --wait-timeout 180 lavinmq
 
 down-amqp:
-	docker compose stop rabbitmq 2>/dev/null || true
+	docker compose stop lavinmq 2>/dev/null || true
 
-# Needs RabbitMQ on localhost without a real ServiceRegistry (e.g. make run-amqp).
+# Needs LavinMQ on localhost without a real ServiceRegistry (e.g. make run-amqp).
 # Boomerang `make run-dev-platform` starts a real Registry and conflicts with the mock.
 integration-test:
 	PYTHONPATH=. poetry run behave tests/integration --stop

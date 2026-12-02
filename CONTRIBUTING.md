@@ -31,7 +31,7 @@ make integration-test-tag TAG=host_check
 make integration-test-tag TAG=kontiki_monitor
 ```
 
-`make run-amqp` starts RabbitMQ only. Behave owns a `ServiceRegistry` mock — do not start a real Registry alongside these tests.
+`make run-amqp` starts LavinMQ only. Behave owns a `ServiceRegistry` mock — do not start a real Registry alongside these tests.
 
 Disk scenarios (`@disk`) build a local Docker image and use privileged tmpfs fixtures; Docker must be available.
 

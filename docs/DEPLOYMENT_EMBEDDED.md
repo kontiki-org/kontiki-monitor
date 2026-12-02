@@ -7,7 +7,7 @@ Owned by the **kontiki-monitor** repo. Boomerang has no knowledge of this stack.
 ## Prerequisites
 
 - Docker Compose
-- Network access to PyPI (`kontiki`, `kontiki-boomerang`, `boomerang-contracts`)
+- Network access to PyPI (`kontiki`, `boomerang-subscription`, `boomerang-alert-engine`, `boomerang-email-notifier`, `boomerang-telegram-notifier`, `boomerang-contracts`)
 - Optional Telegram: [bot token and chat id](#telegram)
 
 No sibling `../boomerang` checkout is required.
@@ -26,8 +26,8 @@ Images:
 | Image | Source |
 |---|---|
 | `kontiki-monitor:local` | this repo `Dockerfile` (`kontiki>=2.6.0,<3.0.0`, `boomerang-contracts>=2.0.0,<3.0.0`) |
-| `kontiki-monitor-boomerang:local` | `Dockerfile.boomerang` (`kontiki-boomerang>=2.1.0,<3.0.0`, `kontiki>=2.0.0,<3.0.0`) |
-| `kontiki-monitor-registry:local` | `Dockerfile.kontiki-registry` (`kontiki>=2.0.0,<3.0.0`) |
+| `kontiki-monitor-boomerang:local` | `Dockerfile.boomerang` (`boomerang-subscription==1.1.0`, `boomerang-email-notifier==1.1.0`, `boomerang-telegram-notifier==1.1.0`, `boomerang-alert-engine==1.0.0`, `kontiki>=2.6.0,<3.0.0`) |
+| `kontiki-monitor-registry:local` | `Dockerfile.kontiki-registry` (`kontiki>=2.6.0,<3.0.0`) |
 
 Liveness probes use registry `GET /live/<service_name>` (Kontiki 1.3+), including `GET /live/ServiceRegistry` for the registry itself.
 
@@ -35,7 +35,7 @@ Liveness probes use registry `GET /live/<service_name>` (Kontiki 1.3+), includin
 
 | Service | Role |
 |---|---|
-| rabbitmq | bus |
+| lavinmq | bus (`cloudamqp/lavinmq:2.11.1`, AMQP `:5672`, management `:15672`, `guest` / `guest`) |
 | kontiki-registry | Kontiki registry |
 | kontiki-monitor | Registry events + fleet → `alert.normalized` (HTTP silences `:8091`) |
 | subscription-service | YAML subscriptions (Boomerang) |

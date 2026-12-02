@@ -11,6 +11,11 @@
 - Requires Kontiki `>=2.6.0,<3.0.0`.
 - The configuration key is `host_check`. `host-check` is not a configuration key. An unknown key under `host_check` prevents startup.
 
+## Repository — 2026-12-02
+
+- The embedded demo stack and `make run-amqp` use LavinMQ 2.11 (`cloudamqp/lavinmq:2.11.1`). AMQP on port 5672, management UI on 15672 (`guest` / `guest`).
+- Boomerang services install from PyPI: `boomerang-subscription` `1.1.0`, `boomerang-email-notifier` `1.1.0`, `boomerang-telegram-notifier` `1.1.0`, `boomerang-alert-engine` `1.0.0`. The registry image requires Kontiki `>=2.6.0,<3.0.0`.
+
 ## Repository — 2026-10-10
 
 - Each service README lists that service's configuration keys. Removes
