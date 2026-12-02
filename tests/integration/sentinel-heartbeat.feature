@@ -33,7 +33,7 @@ Feature: Heartbeat the external sentinel when the supervision chain is up
           root:
             handlers: [file]
             level: INFO
-        kontiki-monitor:
+        kontiki_monitor:
           category: "kontiki.registry"
           poll_interval_seconds: 30
           sentinel:
@@ -374,7 +374,7 @@ Feature: Heartbeat the external sentinel when the supervision chain is up
           root:
             handlers: [file]
             level: INFO
-        kontiki-monitor:
+        kontiki_monitor:
           category: "kontiki.registry"
           poll_interval_seconds: 30
         """

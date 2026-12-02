@@ -34,7 +34,7 @@ Feature: Invalid silences file prevents start
           level: DEBUG
           handlers:
             - file
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 8
         silences_path: "[CURRENT_DIR]/silences.json"

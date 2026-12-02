@@ -31,7 +31,7 @@ Feature: Expose Kontiki Registry subscription catalog via RPC
           level: DEBUG
           handlers:
             - file
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 30
       """

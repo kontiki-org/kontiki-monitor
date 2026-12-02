@@ -34,7 +34,7 @@ Feature: List currently open ops alerts on kontiki-monitor
           level: DEBUG
           handlers:
             - file
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 8
         exception_recover_after_seconds: 3

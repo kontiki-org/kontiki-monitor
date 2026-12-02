@@ -25,7 +25,7 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 30
       """
@@ -79,7 +79,7 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 30
       """
@@ -129,7 +129,7 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 30
       """
@@ -183,7 +183,7 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 30
       """
@@ -239,7 +239,7 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki-monitor:
+      kontiki_monitor:
         category: "kontiki.registry"
         poll_interval_seconds: 30
       """

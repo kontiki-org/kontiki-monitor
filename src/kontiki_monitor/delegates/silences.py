@@ -4,42 +4,34 @@ import json
 import logging
 import os
 import tempfile
+from typing import TypedDict
 
-DEFAULT_SILENCES_PATH = "silences.json"
+from kontiki.delegate import ServiceDelegate
 
 
-class SilenceStore:
-    def __init__(self, path=None):
-        resolved = DEFAULT_SILENCES_PATH
-        if path is not None:
-            text = str(path).strip()
-            if text:
-                resolved = text
-        self._path = resolved
+class Silence(TypedDict):
+    service_name: str
+
+
+class SilenceClear(TypedDict):
+    cleared: bool
+
+
+class InvalidServiceName(Exception):
+    code = "INVALID_SERVICE_NAME"
+
+
+class SilencesDelegate(ServiceDelegate):
+    """On/off alert silences keyed by service_name, persisted as JSON."""
+
+    async def setup(self):
+        self._path = self.container.settings.kontiki_monitor.silences_path
         self._silenced = set()
         self._load()
+        logging.info("Silences configured path=%s", self._path)
 
-    def add(self, service_name):
-        name = _normalize_service_name(service_name)
-        if not name:
-            raise ValueError("service_name is required")
-        self._silenced.add(name)
-        self._save()
-        return {"service_name": name}
-
-    def clear(self, service_name):
-        name = _normalize_service_name(service_name)
-        if not name:
-            raise ValueError("service_name is required")
-        if name not in self._silenced:
-            self._save()
-            return {"cleared": False}
-        self._silenced.remove(name)
-        self._save()
-        return {"cleared": True}
-
-    def list(self):
-        return [{"service_name": name} for name in sorted(self._silenced)]
+    def names(self):
+        return set(self._silenced)
 
     def is_silenced(self, service_name):
         name = _normalize_service_name(service_name)
@@ -47,8 +39,35 @@ class SilenceStore:
             return False
         return name in self._silenced
 
-    def names(self):
-        return set(self._silenced)
+    def add(self, service_name) -> Silence:
+        name = _normalize_service_name(service_name)
+        if not name:
+            raise InvalidServiceName("service_name is required")
+        self._silenced.add(name)
+        self._save()
+        record: Silence = {"service_name": name}
+        self.container.fleet.drop_service(name)
+        self.container.exceptions.drop_service(name)
+        logging.info("Silence added for service_name=%s", name)
+        return record
+
+    def clear(self, service_name) -> SilenceClear:
+        name = _normalize_service_name(service_name)
+        if not name:
+            raise InvalidServiceName("service_name is required")
+        cleared = name in self._silenced
+        if cleared:
+            self._silenced.remove(name)
+        self._save()
+        logging.info(
+            "Silence clear for service_name=%s cleared=%s",
+            service_name,
+            cleared,
+        )
+        return {"cleared": cleared}
+
+    def list(self) -> list[Silence]:
+        return [{"service_name": name} for name in sorted(self._silenced)]
 
     def _load(self):
         if not os.path.isfile(self._path):

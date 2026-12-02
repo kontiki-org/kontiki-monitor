@@ -6,7 +6,7 @@ kontiki:
     address: "0.0.0.0"
     port: 8091
 
-kontiki-monitor:
+kontiki_monitor:
   expected_services:
     demo-app-service:
       min_active: 1
