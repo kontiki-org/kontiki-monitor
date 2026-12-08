@@ -5,9 +5,7 @@ from boomerang_contracts.alert.catalog import (
     AlertEventTypeCatalog,
 )
 
-from kontiki_host_check.names import HOST_CHECK_SERVICE_NAME
-
-HOST_CATEGORY = "kontiki.host"
+from kontiki_host.config import HOST_CATEGORY
 
 _HOST = AlertCriterionDescriptor(
     key="host",
@@ -29,9 +27,9 @@ _SEVERITY = AlertCriterionDescriptor(
 )
 
 
-def build_alert_subscription_catalog(category=HOST_CATEGORY):
+def build_alert_subscription_catalog(source_id, category=HOST_CATEGORY):
     return AlertConnectorCatalog(
-        source_id=HOST_CHECK_SERVICE_NAME,
+        source_id=source_id,
         categories=[
             AlertCategoryCatalog(
                 category=category,
@@ -51,3 +49,7 @@ def build_alert_subscription_catalog(category=HOST_CATEGORY):
             )
         ],
     )
+
+
+def empty_alert_subscription_catalog(source_id):
+    return {"source_id": source_id, "categories": []}

@@ -1,16 +1,5 @@
 @observer
 Feature: The auto reading follows the cron
-  In order to read the mesh on a schedule
-  As an operator
-  I want the cron to publish a run and the journal to keep the reply
-
-  The cron is every minute, the smallest crontab grain. It does not run at
-  startup. The wait of 70 seconds lets that cron fire.
-  The journal table lists runs from oldest to newest. An empty cell is null.
-  [RUN_ID] is the id of the run just published.
-  [TIMESTAMP] is a present instant.
-  The published instructions are the preamble, a blank line, then the prompt
-  file. The journal stores the prompt file.
 
   Background:
     Given the file "[CURRENT_DIR]/prompts/reading.md" contains

@@ -1,20 +1,5 @@
 @kontiki_monitor @exception_fingerprint
 Feature: Fingerprint registry exceptions as open/recover alerts
-  In order to avoid spamming notifiers with the same Registry exception
-  As the kontiki-monitor
-  I want exception_recorded NormalizedAlert events on fingerprint edges only
-
-  Payload shape is Boomerang NormalizedAlert (all schema fields in Then
-  DocStrings). Producer convention matches fleet and disk: stable alert_id and
-  attributes.resolution open|recovered.
-
-  Fingerprint key: (service_name, exception_type, message). instance_id is not
-  in the key. alert_id is exception:{service_name}:{short_hash} with short_hash
-  = sha256("{exception_type}\0{message}")[:12].
-  Recover after exception_recover_after_seconds without that fingerprint.
-  In-memory only (process restart clears state).
-  Use "*" in Then payloads for values not fixed in the scenario (e.g. wall-clock
-  occurred_at on recover).
 
   Background:
     Given the kontiki-monitor is running with the following configuration

@@ -17,17 +17,13 @@ DISK_TEST_POLL_INTERVAL_SECONDS = 8
 EXCEPTION_FINGERPRINT_POLL_INTERVAL_SECONDS = 2
 EXCEPTION_RECOVER_AFTER_SECONDS = 3
 
-from tests.integration.utils import (
-    start_host_check_for_scenario,
-    start_kontiki_monitor_subprocess,
-)
+from tests.integration.utils import start_kontiki_monitor_subprocess
 from tests.support.disk_fixture import fill_mount, make_path_unavailable
 from tests.support.harness import safe_unlink
 from tests.support.mocks import SENTINEL_MOCK, ServiceRegistryMock
 
 CATCHER = "alert-normalized-event-catcher"
 SUT_NAME = "kontiki-monitor"
-HOST_CHECK_NAME = "host-check-service"
 PUBLISHER_NAME = "notification-publisher"
 REGISTRY_MOCK = "ServiceRegistry"
 SILENCE_RPC_METHODS = ("add_silence", "clear_silence")
@@ -54,9 +50,7 @@ def _load_kontiki_monitor_config(context, text):
 
 def _start_kontiki_monitor(context, config, require_ready=True):
     safe_unlink(context.kontiki_monitor_config_path)
-    proc, config_path = start_kontiki_monitor_subprocess(
-        config, amqp_disconnected=bool(getattr(context, "amqp_disconnected", False))
-    )
+    proc, config_path = start_kontiki_monitor_subprocess(config)
     context.kontiki_monitor_process = proc
     context.kontiki_monitor_config_path = config_path
     context.kontiki_monitor_config = config
@@ -253,37 +247,10 @@ def step_silences_file_contains_then(context, path):
     assert actual == expected, "Expected silences file %s, got %s" % (expected, actual)
 
 
-@given("the host-check-service is running with the following configuration")
-def step_host_check_running_with_configuration(context):
-    config = yaml.safe_load(context.text.strip()) or {}
-    start_host_check_for_scenario(context, config)
-    time.sleep(5)
-    proc = context.host_check_process
-    if proc is not None and proc.poll() is not None:
-        stderr = (
-            proc.stderr.read().decode(errors="replace") if proc.stderr else ""
-        ) or "(empty)"
-        raise RuntimeError(
-            "host-check-service subprocess exited before step. stderr:\n%s" % stderr
-        )
-    fixture = context.host_check_disk_fixture
-    if fixture is not None:
-        name = fixture["container_name"]
-        running = subprocess.check_output(
-            ["docker", "inspect", "-f", "{{.State.Running}}", name],
-            text=True,
-        ).strip()
-        if running != "true":
-            logs = subprocess.check_output(["docker", "logs", name], text=True)
-            raise RuntimeError(
-                "host-check-service container not running. logs:\n%s" % logs
-            )
-
-
 @when("a disk usage poll observes the mounts filled as follows")
 def step_disk_poll_observes_mounts_filled(context):
-    fixture = context.host_check_disk_fixture
-    assert fixture, "host-check disk fixture container is not running"
+    fixture = context.disk_fixture
+    assert fixture, "disk fixture container is not running"
     for row in context.table:
         container_path = row["path"]
         percent = row["percent"]
@@ -300,20 +267,11 @@ def step_disk_poll_observes_mounts_filled(context):
 @when('a disk usage poll observes path "{path}" as unavailable with error')
 def step_disk_poll_observes_path_unavailable(context, path):
     _ = context.text
-    fixture = context.host_check_disk_fixture
-    assert fixture, "host-check disk fixture container is not running"
+    fixture = context.disk_fixture
+    assert fixture, "disk fixture container is not running"
     make_path_unavailable(fixture, path)
     # Keep prior events (e.g. disk_space_high open) for transition Then steps.
     time.sleep(DISK_TEST_POLL_INTERVAL_SECONDS + 5)
-
-
-@when("the Messenger is disconnected")
-def step_messenger_is_disconnected(context):
-    # Tag @amqp_disconnected already patched Messenger.publish in the SUT process.
-    assert getattr(context, "amqp_disconnected", False), (
-        "Scenario must be tagged @amqp_disconnected so the harness disconnects "
-        "Messenger.publish"
-    )
 
 
 @when('a "{event_type}" event is published with payload')
@@ -429,31 +387,8 @@ def step_call_rpc(context, method_name):
         context.last_rpc_error = exc
 
 
-@when(
-    "I call the RPC {method_name} on the host-check-service with the following arguments"
-)
-def step_call_host_check_rpc(context, method_name):
-    payload = json.loads(context.text.strip()) if context.text else {}
-    context.last_rpc_error = None
-    try:
-        context.last_rpc_result = context.runner.call(
-            HOST_CHECK_NAME, method_name, **payload
-        )
-    except Exception as exc:
-        context.last_rpc_result = None
-        context.last_rpc_error = exc
-
-
 @then("the kontiki-monitor RPC call succeeds")
 def step_rpc_succeeds(context):
-    if context.last_rpc_error is not None:
-        raise AssertionError(
-            "Expected RPC success, got error: %s" % context.last_rpc_error
-        )
-
-
-@then("the host-check-service RPC call succeeds")
-def step_host_check_rpc_succeeds(context):
     if context.last_rpc_error is not None:
         raise AssertionError(
             "Expected RPC success, got error: %s" % context.last_rpc_error
@@ -465,13 +400,6 @@ def step_rpc_response_is(context):
     expected = json.loads(context.text.strip()) if context.text else {}
     actual = _payload_as_dict(context.last_rpc_result)
     _assert_payload_matches(expected, actual, context.placeholders)
-
-
-@then("the host-check-service RPC response is")
-def step_host_check_rpc_response_is(context):
-    expected = json.loads(context.text.strip()) if context.text else {}
-    actual = _payload_as_dict(context.last_rpc_result)
-    _assert_payload_matches(expected, actual)
 
 
 @then("the kontiki-monitor RPC response includes the event types")

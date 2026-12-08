@@ -1,15 +1,5 @@
 @observer
 Feature: Start a manual reading
-  In order to ask for one reading
-  As an operator
-  I want analyze to publish that run and leave it pending in the journal
-
-  The journal table lists runs from oldest to newest. An empty cell is null.
-  [RUN_ID] is the id of the run just published.
-  [TIMESTAMP] is a present instant.
-  [SINCE:24h] is the until of the same object minus twenty-four hours.
-  The published instructions are the preamble, a blank line, then the
-  instructions of this call. The journal stores those instructions.
 
   Background:
     Given the kontiki-monitor is running with the following configuration

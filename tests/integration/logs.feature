@@ -1,23 +1,5 @@
 @observer
 Feature: A bounded reading of service logs
-  In order to see the lines behind a flow or a period
-  As an operator
-  I want log lines cut the same way as the registry reading
-
-  The directory and the line cap live in configuration. The file of an
-  instance is {service}-{id}.log, where id is the instance id without
-  dashes, first 12 characters. Numeric backups ({stem}.log.N, highest N
-  first) are read with the current file.
-
-  A flow read opens each instance that has a hop on that flow. A
-  matching line contains [flow=<id>]. Following lines that do not start a
-  new record stay with it. Lines from every file are merged by their
-  timestamp. Only the last max_lines lines are returned. truncated is
-  true when some were dropped.
-
-  A period read opens the instances in scope. A record is kept when its
-  timestamp is inside [since, until). Continuations stay with that record.
-  The same cap applies. There is no retained_from and no covered.
 
   Background:
     Given the kontiki-monitor is running with the following configuration

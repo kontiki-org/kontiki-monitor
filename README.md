@@ -11,12 +11,12 @@ Kontiki-monitor watches a Kontiki platform and raises alerts.
 
 ## Services
 
-| Service | Alerts | Image |
+| Service | Role | Image |
 |---|---|---|
 | [kontiki-monitor](src/kontiki_monitor/README.md) | A service missing or short of active instances. An instance that registers, leaves, or changes state. The first sight of an exception, recovered after a quiet period. Three failed sentinel heartbeats. Registry, log, and analysis readings of the mesh. | `ghcr.io/kontiki-org/kontiki-monitor:4.0.0` |
-| [host-check-service](src/kontiki_host_check/README.md) | Disk usage at warning, then critical, recovered when usage drops. A path that cannot be measured. | `ghcr.io/kontiki-org/host-check-service:1.1.0` |
+| [kontiki-host](src/kontiki_host/README.md) | Disk occupation alerts. Host and Docker readings on the monitor's `since` / `until` window. | Command `kontiki-host` in this repository. |
 
-Those images run the two daemons. `pip install kontiki-monitor` installs the same commands.
+`pip install kontiki-monitor` installs both commands. The full `kontiki-host` contract is in [docs/kontiki-host.md](docs/kontiki-host.md).
 
 | Images | Kontiki |
 |--------|---------|

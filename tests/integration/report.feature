@@ -1,18 +1,5 @@
 @observer
 Feature: A finished run is a report
-  In order to read the synthesis of a reading
-  As an operator
-  I want the journal to keep the reply of kontiki-ai on that run
-
-  The journal table lists runs from oldest to newest. An empty cell is null.
-  [RUN_ID] is the id of the run just published.
-  [TIMESTAMP] is a present instant.
-  [SINCE:24h] is the until of the same object minus twenty-four hours.
-  The journal stores the instructions of the call and the token total of the
-  reply. The preamble is not stored.
-  A failed reply stores its code and leaves the synthesis empty. An empty
-  synthesis is stored as failed. A reply that arrives after the run is ready
-  leaves the row unchanged.
 
   Background:
     Given the kontiki-monitor is running with the following configuration

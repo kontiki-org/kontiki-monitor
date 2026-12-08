@@ -24,17 +24,17 @@ VERSION_RE = re.compile(r"^[0-9]+\.[0-9]+\.[0-9]+$")
 
 PACKAGES = {
     "kontiki-monitor": "kontiki_monitor",
-    "host-check-service": "kontiki_host_check",
+    "kontiki-host": "kontiki_host",
 }
 
 READMES = {
     "kontiki-monitor": "src/kontiki_monitor/README.md",
-    "host-check-service": "src/kontiki_host_check/README.md",
+    "kontiki-host": "src/kontiki_host/README.md",
 }
 
 DESCRIPTIONS = {
     "kontiki-monitor": "Kontiki monitor service.",
-    "host-check-service": "Kontiki host check service.",
+    "kontiki-host": "Kontiki host facts and disk alerts.",
 }
 
 

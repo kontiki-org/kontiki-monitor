@@ -1,19 +1,11 @@
-@host_check @disk
+@kontiki_host @disk
 Feature: Detect unavailable configured disk paths as normalized alerts
-  In order to alert when a configured mount path cannot be read
-  As the host-check-service
-  I want failed disk_usage reads to become alert.normalized events on edges only
-
-  Distinct from disk_space_high: event_type disk_path_unavailable (severity critical).
-  Stable alert_id per host alias+path. Open while the path is unreadable; recover when
-  it becomes readable again. A path in unavailable state does not emit disk_space_high.
-  If disk_space_high was open and the path becomes unavailable, recover the occupation
-  alert then open disk_path_unavailable. Other configured paths keep being judged.
 
   Background:
-    Given the host-check-service is running with the following configuration
+    Given the kontiki-host is running with the following configuration
       """
       kontiki:
+        service_name: edge-1
         amqp:
           url: amqp://guest:guest@localhost/
       logging:
@@ -27,21 +19,25 @@ Feature: Detect unavailable configured disk paths as normalized alerts
           file:
             class: logging.FileHandler
             formatter: default
-            filename: /tmp/host-check-service.log
+            filename: /tmp/kontiki-host.log
             level: INFO
         root:
           level: DEBUG
           handlers:
             - file
-      host_check:
-        host: "edge-1"
-        category: "kontiki.host"
-        poll_interval_seconds: 8
-        warning_used_percent: 90
-        critical_used_percent: 95
-        paths:
-          - /mnt/root
-          - /mnt/var
+      app:
+        sqlite_path: /tmp/kontiki-host.sqlite
+        retention_hours: 168
+        sample_interval_seconds: 60
+        host:
+          filesystems:
+            - /mnt/root
+            - /mnt/var
+          disk:
+            category: kontiki.host
+            poll_interval_seconds: 8
+            warning_used_percent: 90
+            critical_used_percent: 95
       """
 
   Scenario: Open disk_path_unavailable when a configured path cannot be read
@@ -57,7 +53,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/var:unavailable",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_path_unavailable",
         "severity": "critical",
@@ -90,7 +86,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/var:unavailable",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_path_unavailable",
         "severity": "critical",
@@ -131,7 +127,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/var:unavailable",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_path_unavailable",
         "severity": "critical",
@@ -159,7 +155,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/var:unavailable",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_path_unavailable",
         "severity": "low",
@@ -189,7 +185,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/var",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "warning",
@@ -222,7 +218,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/var",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "low",
@@ -246,12 +242,16 @@ Feature: Detect unavailable configured disk paths as normalized alerts
     And an "alert.normalized" event is published with payload
       """
       {
-        "source": "host-check-service",
+        "schema_version": "1.0",
+        "alert_id": "disk:edge-1:/mnt/var:unavailable",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_path_unavailable",
         "severity": "critical",
-        "alert_id": "disk:edge-1:/mnt/var:unavailable",
+        "occurred_at": "*",
         "title": "/mnt/var on edge-1 disk path unavailable",
+        "body": "/mnt/var on edge-1 disk path unavailable",
+        "areas": [],
         "attributes": {
           "host": "edge-1",
           "hostname": "box-a7f2",
@@ -259,7 +259,8 @@ Feature: Detect unavailable configured disk paths as normalized alerts
           "error": "No such file or directory",
           "severity": "critical",
           "resolution": "open"
-        }
+        },
+        "expires_at": null
       }
       """
 
@@ -276,7 +277,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/var:unavailable",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_path_unavailable",
         "severity": "critical",
@@ -304,7 +305,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/var:unavailable",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_path_unavailable",
         "severity": "low",
@@ -326,12 +327,16 @@ Feature: Detect unavailable configured disk paths as normalized alerts
     And an "alert.normalized" event is published with payload
       """
       {
-        "source": "host-check-service",
+        "schema_version": "1.0",
+        "alert_id": "disk:edge-1:/mnt/var",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "critical",
-        "alert_id": "disk:edge-1:/mnt/var",
+        "occurred_at": "*",
         "title": "/mnt/var on edge-1 disk occupation high",
+        "body": "/mnt/var on edge-1 disk occupation high",
+        "areas": [],
         "attributes": {
           "host": "edge-1",
           "hostname": "box-a7f2",
@@ -341,6 +346,7 @@ Feature: Detect unavailable configured disk paths as normalized alerts
           "critical_used_percent": 95,
           "severity": "critical",
           "resolution": "open"
-        }
+        },
+        "expires_at": null
       }
       """

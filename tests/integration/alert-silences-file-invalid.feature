@@ -1,8 +1,5 @@
 @kontiki_monitor @alert_silences @alert_silences_persist
 Feature: Invalid silences file prevents start
-  In order not to run with a corrupted mute list
-  As an operator
-  I want kontiki-monitor to fail fast when the silences file cannot be loaded
 
   Scenario: Corrupt silences file prevents start
     Given the silences file at "[CURRENT_DIR]/silences.json" contains

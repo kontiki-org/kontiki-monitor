@@ -1,11 +1,5 @@
 @observer
 Feature: An incomplete observer block prevents start
-  In order not to run with a half-written observer
-  As an operator
-  I want kontiki-monitor to fail fast when a present block is null or partial
-
-  An omitted observer, logs or auto block is accepted. A null or a partial
-  block is refused before the service stays up.
 
   Scenario: observer null prevents start
     When I start the kontiki-monitor with the following configuration

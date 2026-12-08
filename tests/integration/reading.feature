@@ -1,16 +1,5 @@
 @observer
 Feature: A bounded reading of the registry
-  In order to give the model a period it can actually survey
-  As an operator
-  I want each reading RPC to cut the registry and say whether the period is covered
-
-  retained_from is the oldest event timestamp, before any scope filter.
-  covered is false when retained_from is missing or later than since.
-  A null since starts at retained_from.
-  A group scope keeps the services of that group.
-  A flow stays whole when one of its hops is in the scope.
-  The context body is not returned.
-  Failed queues return a count, not the message body.
 
   Background:
     Given the kontiki-monitor is running with the following configuration

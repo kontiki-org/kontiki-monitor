@@ -1,4 +1,4 @@
-"""Bounded tmpfs mounts + host-check Docker container for disk Behave tests."""
+"""Bounded tmpfs mounts + kontiki-host Docker container for disk Behave tests."""
 
 import os
 import shutil
@@ -10,7 +10,7 @@ from pathlib import Path
 from tests.support.harness import repo_root, write_temp_config
 
 ALPINE_IMAGE = "alpine:3.20"
-HOST_CHECK_IMAGE = "kontiki-monitor:local"
+DISK_TEST_IMAGE = "kontiki-monitor:local"
 TMPFS_SIZE = "32m"
 CONTAINER_HOSTNAME = "box-a7f2"
 FIXTURE_MOUNT = "/fixture"
@@ -19,7 +19,7 @@ FIXTURE_MOUNT = "/fixture"
 _image_ready = False
 
 
-def ensure_host_check_image():
+def ensure_disk_test_image():
     global _image_ready
     if _image_ready:
         return
@@ -29,7 +29,7 @@ def ensure_host_check_image():
             "docker",
             "build",
             "-t",
-            HOST_CHECK_IMAGE,
+            DISK_TEST_IMAGE,
             "-f",
             str(root / "Dockerfile"),
             str(root),
@@ -169,19 +169,20 @@ def make_path_unavailable(fixture, container_path):
             name,
             "sh",
             "-c",
-            "umount '%s' 2>/dev/null || true; rm -rf '%s'" % (container_path, container_path),
+            "umount '%s' 2>/dev/null || true; rm -rf '%s'"
+            % (container_path, container_path),
         ]
     )
     _unmount_tmpfs(host_dir)
     fixture.setdefault("unavailable_paths", set()).add(container_path)
 
 
-def start_host_check_disk_container(config, amqp_disconnected=False):
-    ensure_host_check_image()
-    paths = list(((config.get("host_check") or {}).get("paths")) or [])
+def start_kontiki_host_disk_container(config):
+    host = (config.get("app") or {}).get("host") or {}
+    paths = list(host.get("filesystems") or [])
     if not paths:
-        raise RuntimeError("host_check.paths required for disk fixture container")
-
+        raise RuntimeError("app.host.filesystems required for disk fixture container")
+    ensure_disk_test_image()
     work = tempfile.mkdtemp(prefix="km-disk-")
     host_by_container = {}
     for index, container_path in enumerate(paths):
@@ -190,7 +191,7 @@ def start_host_check_disk_container(config, amqp_disconnected=False):
         host_by_container[container_path] = host_dir
 
     config_path = write_temp_config(config)
-    name = "km-host-check-%s" % uuid.uuid4().hex[:8]
+    name = "km-kontiki-host-%s" % uuid.uuid4().hex[:8]
     cmd = [
         "docker",
         "run",
@@ -210,14 +211,7 @@ def start_host_check_disk_container(config, amqp_disconnected=False):
     ]
     for container_path, host_dir in host_by_container.items():
         cmd.extend(["-v", "%s:%s" % (host_dir, container_path)])
-    if amqp_disconnected:
-        from tests.support.amqp_disconnected import HOST_CHECK_DISCONNECTED_BOOTSTRAP
-
-        cmd.extend([HOST_CHECK_IMAGE, "python", "-c", HOST_CHECK_DISCONNECTED_BOOTSTRAP])
-    else:
-        cmd.extend(
-            [HOST_CHECK_IMAGE, "host-check-service", "--config", "/config/service.yaml"]
-        )
+    cmd.extend([DISK_TEST_IMAGE, "kontiki-host", "--config", "/config/service.yaml"])
     subprocess.check_call(cmd)
 
     return {
@@ -229,7 +223,7 @@ def start_host_check_disk_container(config, amqp_disconnected=False):
     }
 
 
-def stop_host_check_disk_container(fixture):
+def stop_disk_container(fixture):
     if not fixture:
         return
     name = fixture.get("container_name")

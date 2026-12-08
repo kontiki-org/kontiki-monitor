@@ -1,15 +1,5 @@
 @observer
 Feature: A silent run expires
-  In order to close a run whose session never returns
-  As an operator
-  I want the recover task to fail it after the timeout
-
-  The timeout is 2 seconds and the recover task runs every second.
-  A ready run stays ready.
-  The journal table lists runs from oldest to newest. An empty cell is null.
-  [RUN_ID] is the id of the run just published.
-  [TIMESTAMP] is a present instant.
-  [SINCE:24h] is the until of the same object minus twenty-four hours.
 
   Background:
     Given the kontiki-monitor is running with the following configuration

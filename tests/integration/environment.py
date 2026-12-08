@@ -6,8 +6,9 @@ import time
 from aiohttp import web
 from kontiki.testing import MockServiceManager, MockServiceRunner
 
-from tests.support.disk_fixture import stop_host_check_disk_container
+from tests.support.disk_fixture import stop_disk_container
 from tests.support.harness import repo_root, safe_unlink
+from tests.support.kontiki_host_runner import stop_fake_docker
 from tests.support.mocks import (
     SENTINEL_MOCK,
     SENTINEL_MOCK_PORT,
@@ -57,9 +58,12 @@ def before_all(context):
     context.kontiki_monitor_process = None
     context.kontiki_monitor_config_path = None
     context.kontiki_monitor_config = None
-    context.host_check_process = None
-    context.host_check_config_path = None
-    context.host_check_disk_fixture = None
+    context.disk_fixture = None
+    context.kontiki_host_process = None
+    context.kontiki_host_config_path = None
+    context.kontiki_host_control = None
+    context.fake_docker = None
+    context.kontiki_host_name = None
     context.scenario_dir = None
     context.last_rpc_result = None
     context.last_rpc_error = None
@@ -103,8 +107,12 @@ def _queue_sentinel_script(context, tags):
 
 
 def before_scenario(context, scenario):
-    context.amqp_disconnected = "amqp_disconnected" in scenario.effective_tags
     context.kontiki_monitor_config = None
+    context.kontiki_host_process = None
+    context.kontiki_host_config_path = None
+    context.kontiki_host_control = None
+    context.fake_docker = None
+    context.kontiki_host_name = None
     context.scenario_dir = None
     context.last_rpc_result = None
     context.last_rpc_error = None
@@ -132,13 +140,16 @@ def after_scenario(context, scenario):
     context.kontiki_monitor_config_path = None
     context.kontiki_monitor_config = None
 
-    _stop_process(context.host_check_process)
-    context.host_check_process = None
-    safe_unlink(context.host_check_config_path)
-    context.host_check_config_path = None
+    stop_disk_container(context.disk_fixture)
+    context.disk_fixture = None
 
-    stop_host_check_disk_container(context.host_check_disk_fixture)
-    context.host_check_disk_fixture = None
+    _stop_process(context.kontiki_host_process)
+    context.kontiki_host_process = None
+    safe_unlink(context.kontiki_host_config_path)
+    context.kontiki_host_config_path = None
+    safe_unlink(context.kontiki_host_control)
+    context.kontiki_host_control = None
+    stop_fake_docker(context)
 
     if context.scenario_dir:
         shutil.rmtree(context.scenario_dir, ignore_errors=True)

@@ -1,11 +1,5 @@
 @observer
 Feature: Investigation without an observer block
-  In order to run the monitor when nobody asked for logs or analysis
-  As an operator
-  I want log, logs and the analysis RPCs to say they are off
-
-  log and logs answer LOGS_DISABLED.
-  analyze, refine, list_reports and get_report answer ANALYSIS_DISABLED.
 
   Background:
     Given the kontiki-monitor is running with the following configuration

@@ -1,12 +1,5 @@
 @kontiki_monitor @alert_silences
 Feature: Silence alerts for a service on demand
-  In order to mute noise during maintenance or debugging
-  As an operator of kontiki-monitor
-  I want to turn silences on and off per service_name over RPC
-
-  Silences are on/off only (no duration). While silenced, fleet skips that service
-  (open state dropped without recover). Lifecycle registry events for that service
-  are not published. Clear is mandatory; nothing auto-expires.
 
   Background:
     Given the kontiki-monitor is running with the following configuration

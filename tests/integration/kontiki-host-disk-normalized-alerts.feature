@@ -1,25 +1,11 @@
-@host_check @disk
+@kontiki_host @disk
 Feature: Detect high disk occupation as normalized alerts
-  In order to alert when a host's configured mounts fill up
-  As the host-check-service
-  I want disk usage polls to become alert.normalized events on edges only
-
-  One deployable instance per host (not the central monitor). V1 is disk occupation
-  only: global warning and critical used-percent thresholds, configurable paths.
-  A single event_type disk_space_high carries severity warning or critical.
-  Open / escalate / recover use a stable alert_id per configured host alias+path;
-  attributes.host is that alias, attributes.hostname is the OS hostname at poll time.
-  Recover sets resolution=recovered when usage falls below the warning threshold.
-  No silences. Missing agent detection is out of scope (disk only).
-
-  The service runs in a Docker container. Configured paths are small tmpfs mounts
-  bind-mounted from the host so steps can fill them locally; a real poll reads
-  occupation via shutil.disk_usage.
 
   Background:
-    Given the host-check-service is running with the following configuration
+    Given the kontiki-host is running with the following configuration
       """
       kontiki:
+        service_name: edge-1
         amqp:
           url: amqp://guest:guest@localhost/
       logging:
@@ -33,21 +19,25 @@ Feature: Detect high disk occupation as normalized alerts
           file:
             class: logging.FileHandler
             formatter: default
-            filename: /tmp/host-check-service.log
+            filename: /tmp/kontiki-host.log
             level: INFO
         root:
           level: DEBUG
           handlers:
             - file
-      host_check:
-        host: "edge-1"
-        category: "kontiki.host"
-        poll_interval_seconds: 8
-        warning_used_percent: 90
-        critical_used_percent: 95
-        paths:
-          - /mnt/root
-          - /mnt/var
+      app:
+        sqlite_path: /tmp/kontiki-host.sqlite
+        retention_hours: 168
+        sample_interval_seconds: 60
+        host:
+          filesystems:
+            - /mnt/root
+            - /mnt/var
+          disk:
+            category: kontiki.host
+            poll_interval_seconds: 8
+            warning_used_percent: 90
+            critical_used_percent: 95
       """
 
   Scenario: Open disk_space_high at warning when occupation reaches the warning threshold
@@ -60,7 +50,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "warning",
@@ -92,7 +82,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "warning",
@@ -129,7 +119,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "warning",
@@ -159,7 +149,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "critical",
@@ -191,7 +181,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "critical",
@@ -228,7 +218,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "critical",
@@ -258,7 +248,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "warning",
@@ -290,7 +280,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "warning",
@@ -320,7 +310,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "low",
@@ -359,7 +349,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "warning",
@@ -383,12 +373,16 @@ Feature: Detect high disk occupation as normalized alerts
     And an "alert.normalized" event is published with payload
       """
       {
-        "source": "host-check-service",
+        "schema_version": "1.0",
+        "alert_id": "disk:edge-1:/mnt/var",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "critical",
-        "alert_id": "disk:edge-1:/mnt/var",
+        "occurred_at": "*",
         "title": "/mnt/var on edge-1 disk occupation high",
+        "body": "/mnt/var on edge-1 disk occupation high",
+        "areas": [],
         "attributes": {
           "host": "edge-1",
           "hostname": "box-a7f2",
@@ -398,7 +392,8 @@ Feature: Detect high disk occupation as normalized alerts
           "critical_used_percent": 95,
           "severity": "critical",
           "resolution": "open"
-        }
+        },
+        "expires_at": null
       }
       """
 
@@ -412,7 +407,7 @@ Feature: Detect high disk occupation as normalized alerts
       {
         "schema_version": "1.0",
         "alert_id": "disk:edge-1:/mnt/root",
-        "source": "host-check-service",
+        "source": "edge-1",
         "category": "kontiki.host",
         "event_type": "disk_space_high",
         "severity": "critical",

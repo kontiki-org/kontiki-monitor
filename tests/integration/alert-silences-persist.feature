@@ -1,11 +1,5 @@
 @kontiki_monitor @alert_silences @alert_silences_persist
 Feature: Alert silences persist on disk
-  In order to keep maintenance mutes across a kontiki-monitor restart
-  As an operator
-  I want silenced service names stored in a JSON file that matches list_silences
-
-  Optional config key app.monitor.silences_path (default silences.json in
-  the process cwd). Missing file is an empty set. Invalid file is fail fast.
 
   Background:
     Given the silences file at "[CURRENT_DIR]/silences.json" does not exist

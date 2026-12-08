@@ -1,15 +1,5 @@
 @observer
 Feature: Refine revises one ready report
-  In order to investigate further without starting another period
-  As an operator
-  I want a new run that keeps the parent's scope and period
-
-  The journal table lists runs from oldest to newest. An empty cell is null.
-  [RUN_ID] is the id of the refine run just published.
-  [TIMESTAMP] is a present instant.
-  The new mission is the text sent to refine. The preamble is not stored.
-  The published instructions quote the parent mission and its synthesis.
-  A refused refine leaves the journal as it was. Nothing is published.
 
   Background:
     Given the kontiki-monitor is running with the following configuration
@@ -51,8 +41,8 @@ Feature: Refine revises one ready report
 
   Scenario: A ready report is revised on the same period
     Given the journal contains
-      | id       | origin | scope_kind | scope_name | window | since_at                  | until_at                  | status | prompt       | synthesis          | code | message | tokens | parent_id | created_at                |
-      | parent-1 | manual | group      | earth      | 24h    | 2026-12-03T15:00:00+00:00 | 2026-12-04T15:00:00+00:00 | ready  | Read the mesh. | Nothing to report.   |      |         |        |           | 2026-12-04T15:00:00+00:00 |
+        | id       | origin | scope_kind | scope_name | window | since_at                  | until_at                  | status | prompt         | synthesis          | code | message | tokens | parent_id | created_at                |
+        | parent-1 | manual | group      | earth      | 24h    | 2026-12-03T15:00:00+00:00 | 2026-12-04T15:00:00+00:00 | ready  | Read the mesh. | Nothing to report. |      |         |        |           | 2026-12-04T15:00:00+00:00 |
     When I call the RPC refine on the kontiki-monitor with the following arguments
       """
       {

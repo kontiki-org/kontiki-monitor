@@ -1,12 +1,5 @@
 @kontiki_monitor
 Feature: Publish Kontiki Registry events as normalized alerts
-  In order to feed the Boomerang alerting pipeline
-  As the kontiki-monitor
-  I want registry lifecycle events to become alert.normalized events on the bus
-
-  Then payloads are full Boomerang NormalizedAlert objects (all schema fields).
-  exception_recorded open matches exception-fingerprint-normalized-alerts.feature
-  (stable alert_id, attributes.resolution=open).
 
   Scenario: Emit alert.normalized when an instance is registered
     Given the kontiki-monitor is running with the following configuration

@@ -8,7 +8,7 @@ name: Publish service
 #
 # Each package needs a PyPI trusted publisher for this workflow file and
 # the environment name pypi:
-#   kontiki-monitor, host-check-service.
+#   kontiki-monitor, kontiki-host.
 
 on:
   push:
@@ -17,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       service:
-        description: "kontiki-monitor or host-check-service"
+        description: "kontiki-monitor or kontiki-host"
         required: true
         type: string
       version:
