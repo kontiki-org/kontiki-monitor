@@ -47,7 +47,7 @@ class SilencesDelegate(ServiceDelegate):
         self._save()
         record: Silence = {"service_name": name}
         self.container.fleet.drop_service(name)
-        self.container.exceptions.drop_service(name)
+        self.container.exception_alerts.drop_service(name)
         logging.info("Silence added for service_name=%s", name)
         return record
 
