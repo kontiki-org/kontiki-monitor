@@ -31,9 +31,10 @@ Feature: Skip alert.normalized when the Messenger is disconnected
         root:
           handlers: [file]
           level: INFO
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 30
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 30
       """
     When the Messenger is disconnected
     And a "registry.instance.registered" event is published with payload
@@ -66,12 +67,13 @@ Feature: Skip alert.normalized when the Messenger is disconnected
         root:
           handlers: [file]
           level: INFO
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 8
-        expected_services:
-          alpha-service:
-            min_active: 1
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 8
+          expected_services:
+            alpha-service:
+              min_active: 1
       """
     When the Messenger is disconnected
     And a fleet poll observes the Service Registry returning the following services

@@ -64,7 +64,7 @@ class CatalogDelegate(ServiceDelegate):
     """Alert subscription catalog for Kontiki Monitor."""
 
     async def setup(self):
-        self._category = self.container.settings.kontiki_monitor.category
+        self._category = self.container.settings.app.monitor.category
         logging.info("Catalog configured category=%s", self._category)
 
     def get_alert_subscription_catalog(self):

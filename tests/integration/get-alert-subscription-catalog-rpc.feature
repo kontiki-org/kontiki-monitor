@@ -31,9 +31,10 @@ Feature: Expose Kontiki Registry subscription catalog via RPC
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 30
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 30
       """
     When I call the RPC get_alert_subscription_catalog on the kontiki-monitor with the following arguments
       """

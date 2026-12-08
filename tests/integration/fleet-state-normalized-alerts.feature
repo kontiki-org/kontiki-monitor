@@ -31,12 +31,13 @@ Feature: Detect fleet expectation failures as normalized alerts
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 8
-        expected_services:
-          alpha-service:
-            min_active: 1
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 8
+          expected_services:
+            alpha-service:
+              min_active: 1
       """
 
   Scenario: Open expected_service_missing once and do not re-publish while it stays open

@@ -33,13 +33,14 @@ Feature: Heartbeat the external sentinel when the supervision chain is up
           root:
             handlers: [file]
             level: INFO
-        kontiki_monitor:
-          category: "kontiki.registry"
-          poll_interval_seconds: 30
-          sentinel:
-            url: http://127.0.0.1:18282/watchdogs/prod/heartbeat
-            token: secret-token
-            interval_seconds: 8
+        app:
+          monitor:
+            category: "kontiki.registry"
+            poll_interval_seconds: 30
+            sentinel:
+              url: http://127.0.0.1:18282/watchdogs/prod/heartbeat
+              token: secret-token
+              interval_seconds: 8
         """
 
     @sentinel_204
@@ -374,9 +375,10 @@ Feature: Heartbeat the external sentinel when the supervision chain is up
           root:
             handlers: [file]
             level: INFO
-        kontiki_monitor:
-          category: "kontiki.registry"
-          poll_interval_seconds: 30
+        app:
+          monitor:
+            category: "kontiki.registry"
+            poll_interval_seconds: 30
         """
 
     Scenario: Send no heartbeat POST when the sentinel block is absent

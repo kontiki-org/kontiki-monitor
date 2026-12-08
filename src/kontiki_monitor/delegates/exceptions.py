@@ -18,7 +18,7 @@ class ExceptionsDelegate(ServiceDelegate):
     """Exception fingerprint open/recover edges for registry.exception.recorded."""
 
     async def setup(self):
-        monitor = self.container.settings.kontiki_monitor
+        monitor = self.container.settings.app.monitor
         self.category = monitor.category
         self._ttl_hours = monitor.alert_ttl_hours
         self._recover_after_seconds = monitor.exception_recover_after_seconds

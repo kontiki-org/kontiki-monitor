@@ -13,6 +13,7 @@ from tests.support.mocks import (
     SENTINEL_MOCK_PORT,
     SENTINEL_REGISTRY_FAIL,
     SENTINEL_UNREACHABLE,
+    AiMock,
     AlertNormalizedEventCatcher,
     NotificationPublisherMock,
     SentinelHttpMock,
@@ -62,8 +63,6 @@ def before_all(context):
     context.scenario_dir = None
     context.last_rpc_result = None
     context.last_rpc_error = None
-    context.last_http_status = None
-    context.last_http_body = None
 
     default_config = {"kontiki": {"amqp": {"url": "amqp://guest:guest@localhost/"}}}
     sentinel_config = {
@@ -78,6 +77,7 @@ def before_all(context):
     context.manager.add(NotificationPublisherMock, default_config)
     context.manager.add(AlertNormalizedEventCatcher, default_config)
     context.manager.add(ServiceRegistryMock, default_config)
+    context.manager.add(AiMock, default_config)
     context.manager.add(SentinelHttpMock, sentinel_config)
     context.runner = MockServiceRunner(context.manager)
     context.runner.start()
@@ -108,16 +108,20 @@ def before_scenario(context, scenario):
     context.scenario_dir = None
     context.last_rpc_result = None
     context.last_rpc_error = None
-    context.last_http_status = None
-    context.last_http_body = None
     # Default silences_path is cwd/silences.json; clear leftovers between scenarios.
     safe_unlink(os.path.join(str(repo_root()), "silences.json"))
     context.manager.clean_events("alert-normalized-event-catcher")
+    context.manager.clean_events("kontiki-ai")
     context.manager.clean_remote_calls("ServiceRegistry")
     context.manager.clean_http_requests(SENTINEL_MOCK)
+    ServiceRegistryMock.methods = []
+    AiMock.reply_session = None
     _queue_sentinel_script(context, scenario.effective_tags)
     context.sentinel_rpc_index = 0
     context.sentinel_http_index = 0
+    context.registry_call_index = 0
+    context.rpc_queue_index = 0
+    context.placeholders = {}
 
 
 def after_scenario(context, scenario):

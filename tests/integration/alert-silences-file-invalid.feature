@@ -14,9 +14,6 @@ Feature: Invalid silences file prevents start
       kontiki:
         amqp:
           url: amqp://guest:guest@localhost/
-        http:
-          address: 127.0.0.1
-          port: 8091
       logging:
         version: 1
         disable_existing_loggers: false
@@ -34,12 +31,13 @@ Feature: Invalid silences file prevents start
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 8
-        silences_path: "[CURRENT_DIR]/silences.json"
-        expected_services:
-          alpha-service:
-            min_active: 1
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 8
+          silences_path: "[CURRENT_DIR]/silences.json"
+          expected_services:
+            alpha-service:
+              min_active: 1
       """
     Then the kontiki-monitor fails to start

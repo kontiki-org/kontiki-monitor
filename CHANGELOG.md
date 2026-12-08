@@ -1,5 +1,12 @@
 # Changelog
 
+## [kontiki-monitor/4.0.0] - 2026-12-08
+
+- Requires Kontiki `>=2.8.0,<3.0.0`.
+- Configuration lives under `app.monitor`. The key `kontiki_monitor` is not read. An unknown key under `app.monitor` prevents startup.
+- Optional `app.observer`: registry readings (`census`, `exceptions`, `flows`, `flow`, `failed_queues`), log readings when `logs` is set, and an analysis journal (`analyze`, `refine`, `list_reports`, `get_report`, scheduled `auto`) when `analysis` is set. The AI peer is `kontiki.peers.ai`.
+- Silences are RPC (`add_silence`, `clear_silence`, `list_silences`). The service does not serve HTTP.
+
 ## [kontiki-monitor/3.1.0] - 2026-12-02
 
 - Requires Kontiki `>=2.6.0,<3.0.0`.

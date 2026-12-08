@@ -15,14 +15,14 @@ _CONDITION_INSUFFICIENT = "insufficient"
 _EXPECTED_SERVICE_MISSING = "expected_service_missing"
 _INSUFFICIENT_ACTIVE_INSTANCES = "insufficient_active_instances"
 
-FLEET_POLL_INTERVAL_CONFIG_KEY = "kontiki_monitor.poll_interval_seconds"
+FLEET_POLL_INTERVAL_CONFIG_KEY = "app.monitor.poll_interval_seconds"
 
 
 class FleetDelegate(ServiceDelegate):
     """Fleet expectation judgment from Registry.get_services snapshots."""
 
     async def setup(self):
-        monitor = self.container.settings.kontiki_monitor
+        monitor = self.container.settings.app.monitor
         self.category = monitor.category
         self._ttl_hours = monitor.alert_ttl_hours
         self._expected = {

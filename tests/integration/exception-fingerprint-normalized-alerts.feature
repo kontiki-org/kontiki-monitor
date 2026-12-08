@@ -33,10 +33,11 @@ Feature: Fingerprint registry exceptions as open/recover alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 2
-        exception_recover_after_seconds: 3
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 2
+          exception_recover_after_seconds: 3
       """
 
   Scenario: Open exception_recorded once for a fingerprint

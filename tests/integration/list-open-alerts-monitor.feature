@@ -34,13 +34,14 @@ Feature: List currently open ops alerts on kontiki-monitor
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 8
-        exception_recover_after_seconds: 3
-        expected_services:
-          alpha-service:
-            min_active: 1
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 8
+          exception_recover_after_seconds: 3
+          expected_services:
+            alpha-service:
+              min_active: 1
       """
 
   Scenario: list_open_alerts is empty before any open

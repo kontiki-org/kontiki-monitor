@@ -2,12 +2,11 @@
 Feature: Silence alerts for a service on demand
   In order to mute noise during maintenance or debugging
   As an operator of kontiki-monitor
-  I want to turn silences on and off per service_name over RPC and HTTP
+  I want to turn silences on and off per service_name over RPC
 
   Silences are on/off only (no duration). While silenced, fleet skips that service
   (open state dropped without recover). Lifecycle registry events for that service
   are not published. Clear is mandatory; nothing auto-expires.
-  HTTP mirrors the Registry-style surface (GET/POST/DELETE /silences).
 
   Background:
     Given the kontiki-monitor is running with the following configuration
@@ -15,9 +14,6 @@ Feature: Silence alerts for a service on demand
       kontiki:
         amqp:
           url: amqp://guest:guest@localhost/
-        http:
-          address: 127.0.0.1
-          port: 8091
       logging:
         version: 1
         disable_existing_loggers: false
@@ -35,12 +31,13 @@ Feature: Silence alerts for a service on demand
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 8
-        expected_services:
-          alpha-service:
-            min_active: 1
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 8
+          expected_services:
+            alpha-service:
+              min_active: 1
       """
 
   Scenario: List silences via RPC after add and clear; add is idempotent
@@ -124,75 +121,6 @@ Feature: Silence alerts for a service on demand
       """
     Then the kontiki-monitor RPC call succeeds
     And the kontiki-monitor RPC response is
-      """
-      []
-      """
-
-  Scenario: Manage silences over HTTP the same way as RPC
-    When I call POST on the kontiki-monitor on http://127.0.0.1:8091/silences with the following request
-      """
-      {
-        "payload": {
-          "service_name": "alpha-service"
-        }
-      }
-      """
-    Then the kontiki-monitor HTTP call succeeds with status 200
-    And the kontiki-monitor HTTP response is
-      """
-      {
-        "service_name": "alpha-service"
-      }
-      """
-    When I call GET on the kontiki-monitor on http://127.0.0.1:8091/silences with the following request
-      """
-      {
-        "payload": null
-      }
-      """
-    Then the kontiki-monitor HTTP call succeeds with status 200
-    And the kontiki-monitor HTTP response is
-      """
-      [
-        {
-          "service_name": "alpha-service"
-        }
-      ]
-      """
-    When I call the RPC list_silences on the kontiki-monitor with the following arguments
-      """
-      {}
-      """
-    Then the kontiki-monitor RPC call succeeds
-    And the kontiki-monitor RPC response is
-      """
-      [
-        {
-          "service_name": "alpha-service"
-        }
-      ]
-      """
-    When I call DELETE on the kontiki-monitor on http://127.0.0.1:8091/silences/alpha-service with the following request
-      """
-      {
-        "payload": null
-      }
-      """
-    Then the kontiki-monitor HTTP call succeeds with status 200
-    And the kontiki-monitor HTTP response is
-      """
-      {
-        "cleared": true
-      }
-      """
-    When I call GET on the kontiki-monitor on http://127.0.0.1:8091/silences with the following request
-      """
-      {
-        "payload": null
-      }
-      """
-    Then the kontiki-monitor HTTP call succeeds with status 200
-    And the kontiki-monitor HTTP response is
       """
       []
       """
