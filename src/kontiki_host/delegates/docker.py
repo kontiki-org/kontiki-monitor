@@ -29,11 +29,11 @@ class DockerDelegate(ServiceDelegate):
         self._client = None
         self._started = time.time()
         if self._docker is None:
-            logging.info("docker off")
+            logging.info("Docker metrics source: off")
             return
         self._store = Store(self._app.sqlite_path)
         self._client = DockerClient(self._docker.socket)
-        logging.info("docker socket=%s", self._docker.socket)
+        logging.info("Docker metrics source: %s", self._docker.socket)
 
     async def stop(self):
         if self._store is not None:

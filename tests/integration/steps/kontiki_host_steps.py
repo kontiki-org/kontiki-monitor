@@ -16,6 +16,7 @@ from tests.integration.steps.steps import (
 from tests.support.disk_fixture import start_kontiki_host_disk_container
 from tests.support.fake_docker import FakeDocker
 from tests.support.harness import start_kontiki_subprocess
+from tests.support.host_proc_fixture import write_host_processes
 from tests.support.kontiki_host_runner import (
     control_call,
     start_kontiki_host_process,
@@ -68,7 +69,10 @@ def step_kontiki_host_running(context):
             logs = subprocess.check_output(["docker", "logs", name], text=True)
             raise RuntimeError("kontiki-host container not running. logs:\n%s" % logs)
         return
-    docker = (config.get("app") or {}).get("docker")
+    app = config.get("app") or {}
+    host = app.get("host") or {}
+    context.kontiki_host_proc_path = host.get("proc_path")
+    docker = app.get("docker")
     directory = _scenario_dir(context)
     if docker:
         context.fake_docker = FakeDocker(_socket_path(docker["socket"]))
@@ -156,6 +160,11 @@ def step_clock_is(context, moment):
 def step_host_sample(context):
     raw = json.loads(context.text)
     _control(context, {"op": "record", "reading": raw})
+
+
+@when("the following processes are present on the host")
+def step_processes_present(context):
+    write_host_processes(context.kontiki_host_proc_path, json.loads(context.text))
 
 
 @when("the Docker daemon reports the following containers")

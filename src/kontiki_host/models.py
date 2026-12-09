@@ -32,6 +32,10 @@ class SubjectRequired(Exception):
     code = "SUBJECT_REQUIRED"
 
 
+class ProcessNotFound(Exception):
+    code = "PROCESS_NOT_FOUND"
+
+
 # -----
 # Window
 # -----

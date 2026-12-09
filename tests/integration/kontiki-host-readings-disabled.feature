@@ -1,7 +1,7 @@
 @kontiki_host
 Feature: Host readings stay off without a host block
 
-  Scenario: summary and series answer HOST_DISABLED
+  Scenario: summary, series and process RPCs answer HOST_DISABLED
     Given the kontiki-host is running with the following configuration
       """
       kontiki:
@@ -52,6 +52,30 @@ Feature: Host readings stay off without a host block
         "metric": "load1",
         "since": "2026-12-08T06:00:00+00:00",
         "until": "2026-12-08T06:03:00+00:00"
+      }
+      """
+    Then the kontiki-host RPC call fails with a HOST_DISABLED
+      """
+      {
+        "code": "HOST_DISABLED",
+        "message": "Host readings are disabled."
+      }
+      """
+    When I call the RPC zombie_processes on the kontiki-host with the following arguments
+      """
+      {}
+      """
+    Then the kontiki-host RPC call fails with a HOST_DISABLED
+      """
+      {
+        "code": "HOST_DISABLED",
+        "message": "Host readings are disabled."
+      }
+      """
+    When I call the RPC process on the kontiki-host with the following arguments
+      """
+      {
+        "pid": 1
       }
       """
     Then the kontiki-host RPC call fails with a HOST_DISABLED

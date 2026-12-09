@@ -18,10 +18,16 @@ from kontiki_host.collect.disk import (
     severity_for_usage,
 )
 from kontiki_host.collect.net import read_net
-from kontiki_host.collect.proc import read_filesystems, read_proc
+from kontiki_host.collect.proc import (
+    read_filesystems,
+    read_proc,
+    read_process,
+    read_zombie_groups,
+)
 from kontiki_host.config import ensure_sample_interval
 from kontiki_host.models import (
     HostDisabled,
+    ProcessNotFound,
     SubjectRequired,
     UnknownMetric,
     counter_aggregate,
@@ -38,6 +44,8 @@ _GAUGES = (
     "cpu_iowait_percent",
     "mem_available_bytes",
     "swap_used_bytes",
+    "process_count",
+    "zombie_count",
 )
 _COUNTERS = (
     "swap_in_pages",
@@ -65,16 +73,20 @@ class HostDelegate(ServiceDelegate):
         self._open_high = {}
         self._open_unavailable = {}
         if self._host is None:
-            logging.info("host readings off")
+            logging.info("Host metrics source: off")
             return
         self._store = Store(self._app.sqlite_path)
-        disk = "off" if self._host.disk is None else "on"
+        logging.info("Host metrics source: %s", self._host.proc_path)
+        logging.info("Network metrics source: %s", self._host.net_path)
         logging.info(
-            "host readings filesystems=%s disk=%s sqlite=%s",
-            self._host.filesystems,
-            disk,
-            self._app.sqlite_path,
+            "Filesystem monitoring: %s",
+            ", ".join(self._host.filesystems),
         )
+        if self._host.disk is None:
+            logging.info("Disk alerts: off")
+        else:
+            logging.info("Disk alerts: on")
+        logging.info("History store: %s", self._app.sqlite_path)
 
     async def stop(self):
         if self._store is not None:
@@ -104,6 +116,10 @@ class HostDelegate(ServiceDelegate):
         points = []
         if "load1" in raw:
             points.append(("load1", "", raw["load1"]))
+        if "process_count" in raw:
+            points.append(("process_count", "", raw["process_count"]))
+        if "zombie_count" in raw:
+            points.append(("zombie_count", "", raw["zombie_count"]))
         if "memory_available_bytes" in raw:
             points.append(("mem_available_bytes", "", raw["memory_available_bytes"]))
         if "swap_total_bytes" in raw and "swap_free_bytes" in raw:
@@ -218,6 +234,17 @@ class HostDelegate(ServiceDelegate):
         hostname = socket.gethostname()
         mounts = collect_disk_state(self._host.filesystems)
         return self._evaluate(hostname, mounts)
+
+    def zombie_processes(self):
+        self._require()
+        return read_zombie_groups(self._host.proc_path)
+
+    def process(self, pid):
+        self._require()
+        try:
+            return read_process(self._host.proc_path, pid)
+        except FileNotFoundError:
+            raise ProcessNotFound("Process not found.")
 
     # -----
     # Internal

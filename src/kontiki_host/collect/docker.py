@@ -22,7 +22,9 @@ class DockerClient:
         listed = self._json("/containers/json", {"all": "1"})
         rows = []
         for item in listed:
-            info = self._json("/containers/%s/json" % item["Id"])
+            info = self._json_if_present("/containers/%s/json" % item["Id"])
+            if info is None:
+                continue
             rows.append(_inventory(info))
         rows.sort(key=lambda row: row["id"])
         return rows
@@ -32,7 +34,11 @@ class DockerClient:
         for item in self.inventory():
             if item["state"] != "running":
                 continue
-            stats = self._json("/containers/%s/stats" % item["id"], {"stream": "false"})
+            stats = self._json_if_present(
+                "/containers/%s/stats" % item["id"], {"stream": "false"}
+            )
+            if stats is None:
+                continue
             percent = _cpu_percent(stats)
             if percent is None:
                 continue
@@ -66,7 +72,20 @@ class DockerClient:
     # -----
 
     def _json(self, path, query=None):
-        body = self._raw(path, query)
+        status, body = self._raw(path, query)
+        if status >= 400:
+            raise RuntimeError("Docker GET %s returned %s" % (path, status))
+        if not body:
+            return []
+        return json.loads(body)
+
+    def _json_if_present(self, path, query=None):
+        # Container gone between list and inspect/stats.
+        status, body = self._raw(path, query)
+        if status == 404:
+            return None
+        if status >= 400:
+            raise RuntimeError("Docker GET %s returned %s" % (path, status))
         if not body:
             return []
         return json.loads(body)
@@ -80,13 +99,11 @@ class DockerClient:
             conn.request("GET", target)
             response = conn.getresponse()
             body = response.read()
+            return response.status, body
         except OSError as exc:
             raise DockerUnavailable("Docker is unreachable.") from exc
         finally:
             conn.close()
-        if response.status >= 400:
-            raise RuntimeError("Docker GET %s returned %s" % (path, response.status))
-        return body
 
 
 class _UnixHTTPConnection(http.client.HTTPConnection):

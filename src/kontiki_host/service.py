@@ -13,6 +13,7 @@ from kontiki_host.models import (
     DockerUnavailable,
     HostDisabled,
     NaiveTimestamp,
+    ProcessNotFound,
     SubjectRequired,
     UnknownMetric,
     WindowTooWide,
@@ -61,6 +62,16 @@ class KontikiHostService:
     ):
         """Return the stored points of one host metric."""
         return self.machine.series(metric, subject, since, until)
+
+    @rpc(errors=[HostDisabled])
+    async def zombie_processes(self):
+        """Return zombies grouped by parent PID and executable name."""
+        return self.machine.zombie_processes()
+
+    @rpc(errors=[HostDisabled, ProcessNotFound])
+    async def process(self, pid: int):
+        """Return one process: parent, name, command, and namespace PID."""
+        return self.machine.process(pid)
 
     @rpc(errors=[DockerDisabled, DockerUnavailable])
     async def containers(self):
