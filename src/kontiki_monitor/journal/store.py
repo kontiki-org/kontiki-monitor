@@ -6,6 +6,7 @@
 #     fail(code, message, tokens) / expire → failed
 #     list_reports → summary rows, including the mission and the token total
 #     get_report → detail row
+#     delete → remove one finished run by id
 #
 #   status: pending | ready | failed
 #   origin: auto | manual | refine
@@ -177,6 +178,14 @@ class Store:
         if row is None:
             raise KeyError(run_id)
         return self._detail(row)
+
+    def delete(self, run_id):
+        with self._conn:
+            cur = self._conn.execute(
+                "DELETE FROM runs WHERE id = ?",
+                (run_id,),
+            )
+        return cur.rowcount == 1
 
     def _summary(self, row):
         """list_reports row: id, at, origin, scope, window, status, prompt, tokens."""

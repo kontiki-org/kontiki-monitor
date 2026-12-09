@@ -229,6 +229,11 @@ class KontikiMonitorService:
         """Return one journal report by id."""
         return self.journal.get_report(run_id)
 
+    @rpc(errors=[AnalysisDisabled, ReportNotFound, ReportNotReady])
+    async def delete_report(self, run_id: str):
+        """Remove one finished report from the journal."""
+        return self.journal.delete_report(run_id)
+
     @on_event("ai.run.completed", in_session=True)
     async def on_completed(self, payload):
         """Finish a pending run from a successful AI result."""

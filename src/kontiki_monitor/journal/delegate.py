@@ -173,6 +173,17 @@ class JournalDelegate(ServiceDelegate):
         self._require_analysis()
         return self._store.get_report(run_id)
 
+    def delete_report(self, run_id):
+        self._require_analysis()
+        row = self._store.get(run_id)
+        if row is None:
+            raise ReportNotFound("Report not found.")
+        if row["status"] == "pending":
+            raise ReportNotReady("Report is not ready.")
+        self._store.delete(run_id)
+        logging.info("report deleted id=%s", run_id)
+        return {}
+
     async def _start(
         self, origin, scope, window, since, until, mission, sent, parent_id
     ):

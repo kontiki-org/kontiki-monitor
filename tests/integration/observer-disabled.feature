@@ -118,3 +118,16 @@ Feature: Investigation without an observer block
         "message": "Analysis is disabled."
       }
       """
+    When I call the RPC delete_report on the kontiki-monitor with the following arguments
+      """
+      {
+        "run_id": "missing"
+      }
+      """
+    Then the kontiki-monitor RPC call fails with a ANALYSIS_DISABLED
+      """
+      {
+        "code": "ANALYSIS_DISABLED",
+        "message": "Analysis is disabled."
+      }
+      """

@@ -70,7 +70,7 @@ app:
 
 ## `app.observer`
 
-Omit `app.observer` and the registry readings stay available. `log` and `logs` answer `LOGS_DISABLED`. `analyze`, `refine`, `list_reports`, and `get_report` answer `ANALYSIS_DISABLED`. No SQLite file is opened, and `kontiki.peers.ai` is not read.
+Omit `app.observer` and the registry readings stay available. `log` and `logs` answer `LOGS_DISABLED`. `analyze`, `refine`, `list_reports`, `get_report`, and `delete_report` answer `ANALYSIS_DISABLED`. No SQLite file is opened, and `kontiki.peers.ai` is not read.
 
 A null `observer` or `logs` block, a partial `logs` block, a null `auto` block, or an `auto` block without `cron` or `prompt` prevents startup. Omit `logs`, `analysis`, or `auto` and that part stays off.
 
@@ -126,6 +126,8 @@ The file of an instance is `{service}-{id}.log`. `id` is the instance id without
 `refine` revises one `ready` report. The new run keeps the parent scope and period. The mission is the text sent to `refine`. An unknown id is `REPORT_NOT_FOUND`. A report that is not `ready` is `REPORT_NOT_READY`. Empty instructions are `EMPTY_INSTRUCTIONS`. A refused refine leaves the journal unchanged.
 
 `list_reports` returns every run, newest first. `get_report` returns one run, including `synthesis` or the failure `code` and `message`. A reply that arrives after the run is `ready` leaves the row unchanged. An empty synthesis is stored as `failed`.
+
+`delete_report` removes one finished run (`ready` or `failed`). The reply is `{}`. An unknown id is `REPORT_NOT_FOUND`. A `pending` run is `REPORT_NOT_READY` and stays in the journal. Deleting a parent leaves refine children in place; their `parent_id` is unchanged.
 
 An auto run uses scope `system`. `since` is the previous auto run's `until`, or `retained_from` when none exists. `until` is the time of the tick. The mission is the prompt file. A pending auto run is left in place. The recover task fails a pending run, manual or auto, once it is older than `run_timeout_seconds`. A `ready` run stays `ready`.
 
