@@ -23,7 +23,6 @@ pip install kontiki-monitor
 pip install kontiki-host
 ```
 
-The full `kontiki-host` contract is in [docs/kontiki-host.md](docs/kontiki-host.md).
 
 | Images | Kontiki |
 |--------|---------|
