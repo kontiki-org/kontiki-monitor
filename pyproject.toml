@@ -5,7 +5,7 @@ build-backend = "poetry.core.masonry.api"
 [tool.poetry]
 name = "kontiki-monitor"
 version = "4.0.0"
-description = "Kontiki ops suite: fleet monitor and kontiki-host."
+description = "Kontiki ops monorepo: kontiki-monitor and kontiki-host (published as separate packages)."
 authors = ["Julien Weber <jpkwbr@protonmail.com>"]
 readme = "README.md"
 license = "Apache-2.0"

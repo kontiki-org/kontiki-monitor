@@ -78,45 +78,49 @@ class FakeDocker:
         line = data.split(b"\r\n", 1)[0].decode()
         target = line.split(" ")[1]
         parsed = urlsplit(target)
-        body = self._route(parsed.path)
+        status, body = self._route(parsed.path)
         if isinstance(body, str):
             payload = body.encode()
         else:
             payload = json.dumps(body).encode()
+        reason = "OK" if status == 200 else "Error"
         header = (
-            "HTTP/1.1 200 OK\r\n"
+            "HTTP/1.1 %s %s\r\n"
             "Content-Type: application/json\r\n"
             "Content-Length: %s\r\n"
             "Connection: close\r\n"
-            "\r\n" % len(payload)
+            "\r\n" % (status, reason, len(payload))
         )
         conn.sendall(header.encode() + payload)
 
     def _route(self, path):
         if path == "/v1.43/version":
-            return {"ApiVersion": "1.43"}
+            return 200, {"ApiVersion": "1.43"}
         if path == "/v1.43/containers/json":
             with self._lock:
-                return [{"Id": item["id"]} for item in self._containers]
+                return 200, [{"Id": item["id"]} for item in self._containers]
         if path == "/v1.43/events":
-            return self._events_body()
+            return 200, self._events_body()
         parts = path.split("/")
         # /v1.43/containers/{id}/json|stats
         if len(parts) == 5 and parts[1] == "v1.43" and parts[2] == "containers":
             container_id = parts[3]
             kind = parts[4]
             if kind == "json":
-                return self._inspect(container_id)
+                info = self._inspect(container_id)
+                if info is None:
+                    return 404, {"message": "No such container"}
+                return 200, info
             if kind == "stats":
-                return self._stats_body(container_id)
-        return {}
+                return 200, self._stats_body(container_id)
+        return 200, {}
 
     def _inspect(self, container_id):
         with self._lock:
             for item in self._containers:
                 if item["id"] == container_id:
                     return _inspect(item)
-        return {}
+        return None
 
     def _stats_body(self, container_id):
         with self._lock:
@@ -140,17 +144,56 @@ def _inspect(item):
         state["Health"] = {"Status": item["health"]}
     cpu_limit = item.get("cpu_limit") or 0
     memory_limit = item.get("memory_limit") or 0
+    config = {
+        "Image": item.get("image") or "",
+        "Entrypoint": item.get("entrypoint"),
+        "Cmd": item.get("cmd"),
+    }
+    healthcheck = item.get("healthcheck")
+    if healthcheck is not None:
+        config["Healthcheck"] = {
+            "Test": healthcheck.get("test") or [],
+            "Interval": _seconds_to_ns(healthcheck.get("interval_seconds")),
+            "Timeout": _seconds_to_ns(healthcheck.get("timeout_seconds")),
+            "Retries": healthcheck.get("retries") or 0,
+            "StartPeriod": _seconds_to_ns(healthcheck.get("start_period_seconds")),
+        }
+    restart = item.get("restart_policy") or {"name": "no", "maximum_retry_count": 0}
+    mounts = []
+    for mount in item.get("mounts") or []:
+        mounts.append(
+            {
+                "Type": mount.get("type") or "",
+                "Source": mount.get("source") or "",
+                "Destination": mount.get("destination") or "",
+                "RW": not bool(mount.get("read_only")),
+            }
+        )
     return {
         "Id": item["id"],
         "Name": "/" + item["name"],
         "Image": item.get("image_id") or "",
-        "Config": {"Image": item.get("image") or ""},
+        "Config": config,
         "State": state,
         "HostConfig": {
-            "NanoCpus": int(cpu_limit * 1_000_000_000),
-            "Memory": memory_limit,
+            "NanoCpus": int(cpu_limit * 1_000_000_000) if cpu_limit else 0,
+            "Memory": memory_limit or 0,
+            "NetworkMode": item.get("network_mode") or "",
+            "PidMode": item.get("pid_mode") or "",
+            "Init": bool(item.get("init")),
+            "RestartPolicy": {
+                "Name": restart.get("name") or "no",
+                "MaximumRetryCount": restart.get("maximum_retry_count") or 0,
+            },
         },
+        "Mounts": mounts,
     }
+
+
+def _seconds_to_ns(value):
+    if not value:
+        return 0
+    return int(value * 1_000_000_000)
 
 
 def _stats(cpu_percent, memory_bytes):

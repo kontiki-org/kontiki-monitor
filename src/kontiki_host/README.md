@@ -2,6 +2,14 @@
 
 `kontiki-host` publishes disk `alert.normalized` events and exposes host and Docker readings over RPC. Run one instance per machine. The full contract is in [docs/kontiki-host.md](../../docs/kontiki-host.md).
 
+Distributed as its own PyPI package and GHCR image (not bundled with `kontiki-monitor`):
+
+```bash
+pip install kontiki-host
+```
+
+Image: `ghcr.io/kontiki-org/kontiki-host:1.0.0`.
+
 Framework options (`kontiki.*`) are documented with Kontiki. Restart the service after a YAML change. An unknown key under `app` prevents startup.
 
 ## `app`
@@ -12,7 +20,7 @@ Framework options (`kontiki.*`) are documented with Kontiki. Restart the service
 | `app.retention_hours` | `168` | Hours kept in the store. |
 | `app.sample_interval_seconds` | `60` | Host and Docker sample period. |
 | `app.host` | unset | Machine readings. Omit to leave host RPCs `HOST_DISABLED`. |
-| `app.host.proc_path` | `/proc` | Procfs for CPU, memory, diskstats, boot id. |
+| `app.host.proc_path` | `/proc` | Procfs for CPU, memory, diskstats, boot id, process counts. |
 | `app.host.net_path` | `/proc/net` | Network counters (`dev`, `snmp`). |
 | `app.host.filesystems` | `/` | Paths whose occupation is historized. Required non-empty when `disk` is set. |
 | `app.host.disk` | unset | Disk alerts on `filesystems`. Omit to leave disk alerts off. |
@@ -45,6 +53,20 @@ On a shared broker, set `kontiki.service_name` per host. That name is the Boomer
 When `publish` raises `AmqpDisconnectedError`, that `alert.normalized` attempt is skipped.
 
 ## Run
+
+```bash
+docker run --rm \
+  -v /proc:/host/proc:ro \
+  -v /:/host/root:ro \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v "$PWD/stack:/stack:ro" \
+  -v "$PWD/config:/config:ro" \
+  ghcr.io/kontiki-org/kontiki-host:1.0.0 \
+  --config /stack/common.services.yaml \
+  --config /config/kontiki-host.yaml
+```
+
+Adjust mounts and `app.host.proc_path` / `net_path` / `filesystems` as in [docs/kontiki-host.md](../../docs/kontiki-host.md). From a checkout:
 
 ```bash
 poetry run kontiki-host \

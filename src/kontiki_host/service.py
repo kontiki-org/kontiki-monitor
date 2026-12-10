@@ -9,6 +9,7 @@ from kontiki_host.config import ServiceConfig
 from kontiki_host.delegates.docker import DockerDelegate
 from kontiki_host.delegates.host import HostDelegate
 from kontiki_host.models import (
+    ContainerNotFound,
     DockerDisabled,
     DockerUnavailable,
     HostDisabled,
@@ -111,6 +112,11 @@ class KontikiHostService:
     ):
         """Return the Docker events received in the period, newest 300 at most."""
         return self.docker.container_events(since, until)
+
+    @rpc(errors=[DockerDisabled, DockerUnavailable, ContainerNotFound])
+    async def container_inspect(self, container_id: str):
+        """Return selective deployment fields for one container."""
+        return self.docker.container_inspect(container_id)
 
     @task(
         interval="app.host.disk.poll_interval_seconds",

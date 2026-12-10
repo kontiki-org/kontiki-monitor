@@ -1,7 +1,7 @@
 @kontiki_host
 Feature: Docker stays off without a docker block
 
-  Scenario: The four Docker RPCs answer DOCKER_DISABLED
+  Scenario: The five Docker RPCs answer DOCKER_DISABLED
     Given the kontiki-host is running with the following configuration
       """
       kontiki:
@@ -78,6 +78,19 @@ Feature: Docker stays off without a docker block
       {
         "since": "2026-12-08T06:00:00+00:00",
         "until": "2026-12-08T06:03:00+00:00"
+      }
+      """
+    Then the kontiki-host RPC call fails with a DOCKER_DISABLED
+      """
+      {
+        "code": "DOCKER_DISABLED",
+        "message": "Docker is disabled."
+      }
+      """
+    When I call the RPC container_inspect on the kontiki-host with the following arguments
+      """
+      {
+        "container_id": "aabbccddeeff"
       }
       """
     Then the kontiki-host RPC call fails with a DOCKER_DISABLED

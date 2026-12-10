@@ -48,8 +48,14 @@ class DockerClient:
             rows.append(row)
         return rows
 
+    def inspect(self, container_id):
+        info = self._json_if_present("/containers/%s/json" % container_id)
+        if info is None:
+            return None
+        return _deployment(info)
+
     def events(self, since, until):
-        body = self._raw(
+        status, body = self._raw(
             "/events",
             {
                 "since": str(since),
@@ -57,6 +63,8 @@ class DockerClient:
                 "filters": json.dumps({"type": ["container"]}),
             },
         )
+        if status >= 400:
+            raise RuntimeError("Docker GET /events returned %s" % status)
         found = []
         for line in body.decode().splitlines():
             line = line.strip()
@@ -149,14 +157,88 @@ def _inventory(info):
     }
 
 
+def _deployment(info):
+    config = info["Config"]
+    host = info["HostConfig"]
+    nano = host.get("NanoCpus") or 0
+    memory = host.get("Memory") or 0
+    restart = host.get("RestartPolicy") or {}
+    return {
+        "id": info["Id"][:12],
+        "name": info["Name"].lstrip("/"),
+        "image": config.get("Image") or "",
+        "image_id": info.get("Image"),
+        "entrypoint": _executable(config.get("Entrypoint")),
+        "cmd": _executable(config.get("Cmd")),
+        "healthcheck": _healthcheck(config.get("Healthcheck")),
+        "mounts": _mounts(info.get("Mounts")),
+        "network_mode": host.get("NetworkMode") or "",
+        "pid_mode": host.get("PidMode") or "",
+        "init": bool(host.get("Init")),
+        "cpu_limit": number(nano / 1_000_000_000) if nano else None,
+        "memory_limit": memory or None,
+        "restart_policy": {
+            "name": restart.get("Name") or "no",
+            "maximum_retry_count": int(restart.get("MaximumRetryCount") or 0),
+        },
+    }
+
+
+def _executable(value):
+    if not value:
+        return None
+    return [value[0]]
+
+
+def _healthcheck(raw):
+    if not raw:
+        return None
+    return {
+        "test": list(raw.get("Test") or []),
+        "interval_seconds": _ns_to_seconds(raw.get("Interval")),
+        "timeout_seconds": _ns_to_seconds(raw.get("Timeout")),
+        "retries": int(raw.get("Retries") or 0),
+        "start_period_seconds": _ns_to_seconds(raw.get("StartPeriod")),
+    }
+
+
+def _ns_to_seconds(value):
+    if not value:
+        return 0
+    return number(value / 1_000_000_000)
+
+
+def _mounts(raw):
+    rows = []
+    for item in raw or []:
+        rows.append(
+            {
+                "type": item.get("Type") or "",
+                "source": item.get("Source") or "",
+                "destination": item.get("Destination") or "",
+                "read_only": not bool(item.get("RW", True)),
+            }
+        )
+    return rows
+
+
 def _cpu_percent(stats):
-    cpu = stats["cpu_stats"]["cpu_usage"]["total_usage"]
-    previous = stats["precpu_stats"]["cpu_usage"]["total_usage"]
-    system = stats["cpu_stats"]["system_cpu_usage"]
-    previous_system = stats["precpu_stats"]["system_cpu_usage"]
-    online = stats["cpu_stats"].get("online_cpus")
+    # Empty precpu_stats (no system_cpu_usage) is a one-shot / first sample.
+    cpu_stats = stats.get("cpu_stats") or {}
+    precpu = stats.get("precpu_stats") or {}
+    usage = cpu_stats.get("cpu_usage") or {}
+    previous_usage = precpu.get("cpu_usage") or {}
+    if "total_usage" not in usage or "total_usage" not in previous_usage:
+        return None
+    if "system_cpu_usage" not in cpu_stats or "system_cpu_usage" not in precpu:
+        return None
+    cpu = usage["total_usage"]
+    previous = previous_usage["total_usage"]
+    system = cpu_stats["system_cpu_usage"]
+    previous_system = precpu["system_cpu_usage"]
+    online = cpu_stats.get("online_cpus")
     if not online:
-        per_cpu = stats["cpu_stats"]["cpu_usage"].get("percpu_usage") or []
+        per_cpu = usage.get("percpu_usage") or []
         online = len(per_cpu) or 1
     cpu_delta = cpu - previous
     system_delta = system - previous_system

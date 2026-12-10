@@ -8,6 +8,7 @@ from kontiki.delegate import ServiceDelegate
 from kontiki_host.collect.docker import DockerClient
 from kontiki_host.models import (
     MAX_SERIES_POINTS,
+    ContainerNotFound,
     DockerDisabled,
     SubjectRequired,
     UnknownMetric,
@@ -141,6 +142,13 @@ class DockerDelegate(ServiceDelegate):
         body["truncated"] = truncated
         body["events"] = events
         return body
+
+    def container_inspect(self, container_id):
+        self._require()
+        row = self._client.inspect(container_id)
+        if row is None:
+            raise ContainerNotFound("Container not found.")
+        return row
 
     # -----
     # Internal

@@ -36,6 +36,10 @@ class ProcessNotFound(Exception):
     code = "PROCESS_NOT_FOUND"
 
 
+class ContainerNotFound(Exception):
+    code = "CONTAINER_NOT_FOUND"
+
+
 # -----
 # Window
 # -----

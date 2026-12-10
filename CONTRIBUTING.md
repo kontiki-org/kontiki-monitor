@@ -2,7 +2,7 @@
 
 This repository follows the same contribution spirit as [Kontiki](https://github.com/kontiki-org/kontiki). For general expectations (maintainer-led model, opening an issue for non-trivial work), see [Contributing to Kontiki](https://github.com/kontiki-org/kontiki/blob/main/CONTRIBUTING.md).
 
-kontiki-monitor is a small Kontiki ops suite: **kontiki-monitor** judges Registry fleet state and bus events; **kontiki-host** watches the machine (disk alerts, host and Docker readings). Both publish `alert.normalized` for consumption by an alerting stack such as Boomerang.
+kontiki-monitor is a small Kontiki ops suite: **kontiki-monitor** judges Registry fleet state and bus events; **kontiki-host** watches the machine (disk alerts, host and Docker readings). Both publish `alert.normalized` for consumption by an alerting stack such as Boomerang. They ship as **separate** PyPI packages and GHCR images (`make publish-kontiki-monitor` / `make publish-kontiki-host`).
 
 For changes in **this repo**, please:
 
