@@ -4,7 +4,7 @@
 	integration-test integration-test-tag \
 	stack-up stack-down tui \
 	demo-app-degrade demo-app-recover demo-app-status demo-app-raise-exception \
-	publish-kontiki-monitor publish-host-check \
+	publish-kontiki-monitor publish-kontiki-host \
 	build-service-package
 
 PY ?= poetry run python
@@ -70,13 +70,13 @@ demo-app-raise-exception:
 
 # Tag service/VERSION. Actions publishes the GHCR image and the PyPI package
 # <service> at that version.
-# make publish-kontiki-monitor VERSION=3.1.0
-# make publish-host-check VERSION=1.1.0
+# make publish-kontiki-monitor VERSION=4.0.0
+# make publish-kontiki-host VERSION=4.0.0
 #
 # Build a wheel locally (does not publish). SOURCE_REF reads that tag's tree
 # so an existing image tag can get a matching package without a rebuild.
-# make build-service-package SERVICE=kontiki-monitor VERSION=3.1.0 \
-#     SOURCE_REF=kontiki-monitor/3.1.0
+# make build-service-package SERVICE=kontiki-monitor VERSION=4.0.0 \
+#     SOURCE_REF=kontiki-monitor/4.0.0
 define publish_image
 	@test -n "$(VERSION)" || { echo "VERSION is required, e.g. make $@ VERSION=1.0.0" >&2; exit 1; }
 	@printf '%s' "$(VERSION)" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$$' || { echo "VERSION must be x.y.z, got: $(VERSION)" >&2; exit 1; }
@@ -87,8 +87,8 @@ endef
 publish-kontiki-monitor:
 	$(call publish_image,kontiki-monitor)
 
-publish-host-check:
-	$(call publish_image,host-check-service)
+publish-kontiki-host:
+	$(call publish_image,kontiki-host)
 
 build-service-package:
 	@test -n "$(SERVICE)" || { echo "SERVICE is required, e.g. make $@ SERVICE=kontiki-monitor VERSION=1.0.0" >&2; exit 1; }

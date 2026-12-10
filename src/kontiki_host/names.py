@@ -1,0 +1,1 @@
+KONTIKI_HOST_SERVICE_NAME = "kontiki-host"

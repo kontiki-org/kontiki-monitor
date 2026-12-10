@@ -1,11 +1,5 @@
 @kontiki_monitor @alert_silences @alert_silences_persist
 Feature: Alert silences persist on disk
-  In order to keep maintenance mutes across a kontiki-monitor restart
-  As an operator
-  I want silenced service names stored in a JSON file that matches list_silences
-
-  Optional config key kontiki_monitor.silences_path (default silences.json in
-  the process cwd). Missing file is an empty set. Invalid file is fail fast.
 
   Background:
     Given the silences file at "[CURRENT_DIR]/silences.json" does not exist
@@ -14,9 +8,6 @@ Feature: Alert silences persist on disk
       kontiki:
         amqp:
           url: amqp://guest:guest@localhost/
-        http:
-          address: 127.0.0.1
-          port: 8091
       logging:
         version: 1
         disable_existing_loggers: false
@@ -34,13 +25,14 @@ Feature: Alert silences persist on disk
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 8
-        silences_path: "[CURRENT_DIR]/silences.json"
-        expected_services:
-          alpha-service:
-            min_active: 1
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 8
+          silences_path: "[CURRENT_DIR]/silences.json"
+          expected_services:
+            alpha-service:
+              min_active: 1
       """
 
   Scenario: Missing silences file is an empty list

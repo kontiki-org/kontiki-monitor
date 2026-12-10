@@ -1,15 +1,5 @@
 @kontiki_monitor @list_open_alerts
 Feature: List currently open ops alerts on kontiki-monitor
-  In order to see fleet and exception conditions that are still true
-  As an operator querying kontiki-monitor
-  I want list_open_alerts to return the open NormalizedAlert snapshots
-
-  RPC list_open_alerts {} returns a JSON list sorted by alert_id.
-  Each item is a full NormalizedAlert with attributes.resolution open,
-  the same object as the open alert.normalized edge (not a fresh now()).
-  The RPC does not publish. Lifecycle registry events are not listed.
-  Process restart clears the list. Monitor silences drop matching opens
-  without a recover publish.
 
   Background:
     Given the kontiki-monitor is running with the following configuration
@@ -34,13 +24,14 @@ Feature: List currently open ops alerts on kontiki-monitor
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 8
-        exception_recover_after_seconds: 3
-        expected_services:
-          alpha-service:
-            min_active: 1
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 8
+          exception_recover_after_seconds: 3
+          expected_services:
+            alpha-service:
+              min_active: 1
       """
 
   Scenario: list_open_alerts is empty before any open

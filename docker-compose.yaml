@@ -198,8 +198,6 @@ services:
       - ./stack:/stack:ro
       - ./data:/data
       - ./config:/config:ro
-    ports:
-      - "8091:8091"
     restart: unless-stopped
     healthcheck:
       test:

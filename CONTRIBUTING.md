@@ -2,11 +2,11 @@
 
 This repository follows the same contribution spirit as [Kontiki](https://github.com/kontiki-org/kontiki). For general expectations (maintainer-led model, opening an issue for non-trivial work), see [Contributing to Kontiki](https://github.com/kontiki-org/kontiki/blob/main/CONTRIBUTING.md).
 
-kontiki-monitor is a small Kontiki ops suite: **kontiki-monitor** judges Registry fleet state and bus events; **host-check-service** watches local disk occupation. Both publish `alert.normalized` for consumption by an alerting stack such as Boomerang.
+kontiki-monitor is a small Kontiki ops suite: **kontiki-monitor** judges Registry fleet state and bus events; **kontiki-host** watches the machine (disk alerts, host and Docker readings). Both publish `alert.normalized` for consumption by an alerting stack such as Boomerang. They ship as **separate** PyPI packages and GHCR images (`make publish-kontiki-monitor` / `make publish-kontiki-host`).
 
 For changes in **this repo**, please:
 
-- Open an issue first for non-trivial work and describe the problem, the intended scope, and which service it affects (`kontiki-monitor` and/or `host-check-service`).
+- Open an issue first for non-trivial work and describe the problem, the intended scope, and which service it affects (`kontiki-monitor` and/or `kontiki-host`).
 - Prefer **small, focused** pull requests with Behave coverage when behaviour changes.
 - Match existing style in the files you touch.
 
@@ -27,7 +27,7 @@ opening a non-trivial PR — suites are too long for the default pipeline.
 Tagged suites (examples):
 
 ```bash
-make integration-test-tag TAG=host_check
+make integration-test-tag TAG=kontiki_host
 make integration-test-tag TAG=kontiki_monitor
 ```
 

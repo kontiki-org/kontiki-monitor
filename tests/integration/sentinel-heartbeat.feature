@@ -1,19 +1,5 @@
 @kontiki_monitor @sentinel_heartbeat
 Feature: Heartbeat the external sentinel when the supervision chain is up
-  In order to keep an external dead-man switch current, and to alert locally when that switch cannot be reached
-  As the kontiki-monitor
-  I want a heartbeat POST only after Registry get_services returns
-
-  The sentinel block is optional. A heartbeat cycle calls get_services.
-  The POST is sent only when that call returns a response.
-
-  The POST body is empty. The Authorization header is "Bearer" plus the configured token.
-  A 2xx status is a successful POST. Any other status, or an unreachable sentinel, is a failed POST.
-
-  sentinel_unreachable opens on the third consecutive failed POST and is published once.
-  A successful POST before that third failure clears the streak.
-  The first successful POST while the alert is open publishes the same alert_id with resolution recovered.
-  list_open_alerts returns the open snapshot and drops it after recovery.
 
   Rule: the sentinel block is configured
     Background:
@@ -33,13 +19,14 @@ Feature: Heartbeat the external sentinel when the supervision chain is up
           root:
             handlers: [file]
             level: INFO
-        kontiki_monitor:
-          category: "kontiki.registry"
-          poll_interval_seconds: 30
-          sentinel:
-            url: http://127.0.0.1:18282/watchdogs/prod/heartbeat
-            token: secret-token
-            interval_seconds: 8
+        app:
+          monitor:
+            category: "kontiki.registry"
+            poll_interval_seconds: 30
+            sentinel:
+              url: http://127.0.0.1:18282/watchdogs/prod/heartbeat
+              token: secret-token
+              interval_seconds: 8
         """
 
     @sentinel_204
@@ -374,9 +361,10 @@ Feature: Heartbeat the external sentinel when the supervision chain is up
           root:
             handlers: [file]
             level: INFO
-        kontiki_monitor:
-          category: "kontiki.registry"
-          poll_interval_seconds: 30
+        app:
+          monitor:
+            category: "kontiki.registry"
+            poll_interval_seconds: 30
         """
 
     Scenario: Send no heartbeat POST when the sentinel block is absent

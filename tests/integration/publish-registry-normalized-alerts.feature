@@ -1,12 +1,5 @@
 @kontiki_monitor
 Feature: Publish Kontiki Registry events as normalized alerts
-  In order to feed the Boomerang alerting pipeline
-  As the kontiki-monitor
-  I want registry lifecycle events to become alert.normalized events on the bus
-
-  Then payloads are full Boomerang NormalizedAlert objects (all schema fields).
-  exception_recorded open matches exception-fingerprint-normalized-alerts.feature
-  (stable alert_id, attributes.resolution=open).
 
   Scenario: Emit alert.normalized when an instance is registered
     Given the kontiki-monitor is running with the following configuration
@@ -25,9 +18,10 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 30
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 30
       """
     When a "registry.instance.registered" event is published with payload
       """
@@ -79,9 +73,10 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 30
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 30
       """
     When a "registry.instance.deregistered" event is published with payload
       """
@@ -129,9 +124,10 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 30
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 30
       """
     When a "registry.instance.status_changed" event is published with payload
       """
@@ -183,9 +179,10 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 30
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 30
       """
     When a "registry.instance.status_changed" event is published with payload
       """
@@ -239,9 +236,10 @@ Feature: Publish Kontiki Registry events as normalized alerts
         root:
           handlers: [file]
           level: INFO
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 30
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 30
       """
     When a "registry.exception.recorded" event is published with payload
       """

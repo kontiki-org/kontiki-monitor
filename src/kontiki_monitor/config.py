@@ -1,20 +1,33 @@
-# Kontiki monitor configuration: fleet expectations, silences, and sentinel.
+# Kontiki monitor configuration: fleet supervision and mesh investigation.
 #
 # Example (all fields):
 #
-# kontiki_monitor:
-#   category: kontiki.registry
-#   poll_interval_seconds: 30
-#   alert_ttl_hours: null
-#   expected_services:
-#     my-api-service:
-#       min_active: 1
-#   exception_recover_after_seconds: 300
-#   silences_path: silences.json
-#   sentinel:
-#     url: https://sentinel.example/watchdogs/prod/heartbeat
-#     token: change-me
-#     interval_seconds: 60
+# app:
+#   monitor:
+#     category: kontiki.registry
+#     poll_interval_seconds: 30
+#     alert_ttl_hours: null
+#     expected_services:
+#       my-api-service:
+#         min_active: 1
+#     exception_recover_after_seconds: 300
+#     silences_path: silences.json
+#     sentinel:
+#       url: https://sentinel.example/watchdogs/prod/heartbeat
+#       token: change-me
+#       interval_seconds: 60
+#   observer:
+#     logs:
+#       directory: /logs
+#       max_lines: 200
+#     analysis:
+#       sqlite_path: /var/lib/kontiki-monitor/observer.sqlite
+#       ai_profile: ops
+#       run_timeout_seconds: 900
+#       recover_interval_seconds: 60
+#       auto:
+#         cron: "0 7 * * *"
+#         prompt: /etc/kontiki-monitor/prompts/reading.md
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -37,13 +50,11 @@ class SentinelConfig(BaseModel):
     def not_blank(cls, value, info):
         value = value.strip()
         if not value:
-            raise ValueError(
-                "kontiki_monitor.sentinel.%s is required" % info.field_name
-            )
+            raise ValueError("app.monitor.sentinel.%s is required" % info.field_name)
         return value
 
 
-class KontikiMonitorConfig(BaseModel):
+class MonitorConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     category: str = REGISTRY_CATEGORY
     poll_interval_seconds: int = Field(ge=1)
@@ -58,7 +69,7 @@ class KontikiMonitorConfig(BaseModel):
     def not_blank(cls, value, info):
         value = value.strip()
         if not value:
-            raise ValueError("kontiki_monitor.%s is required" % info.field_name)
+            raise ValueError("app.monitor.%s is required" % info.field_name)
         return value
 
     @field_validator("expected_services")
@@ -69,12 +80,45 @@ class KontikiMonitorConfig(BaseModel):
             text = name.strip()
             if not text:
                 raise ValueError(
-                    "kontiki_monitor.expected_services names must not be blank"
+                    "app.monitor.expected_services names must not be blank"
                 )
             cleaned[text] = spec
         return cleaned
 
 
-class KontikiMonitorServiceConfig(BaseModel):
+class LogsConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    kontiki_monitor: KontikiMonitorConfig
+    directory: str = Field(min_length=1)
+    max_lines: int = Field(gt=0)
+
+
+class AutoConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    cron: str = Field(min_length=1)
+    prompt: str = Field(min_length=1)
+
+
+class AnalysisConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    sqlite_path: str = Field(min_length=1)
+    ai_profile: str = Field(min_length=1)
+    run_timeout_seconds: int = Field(gt=0)
+    recover_interval_seconds: int = Field(gt=0)
+    auto: AutoConfig = None
+
+
+class ObserverConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    logs: LogsConfig = None
+    analysis: AnalysisConfig = None
+
+
+class AppConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    monitor: MonitorConfig
+    observer: ObserverConfig = Field(default_factory=ObserverConfig)
+
+
+class ServiceConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    app: AppConfig

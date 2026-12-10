@@ -20,7 +20,7 @@ class LifecycleDelegate(ServiceDelegate):
     .status_changed."""
 
     async def setup(self):
-        monitor = self.container.settings.kontiki_monitor
+        monitor = self.container.settings.app.monitor
         self.category = monitor.category
         self._ttl_hours = monitor.alert_ttl_hours
         logging.info(

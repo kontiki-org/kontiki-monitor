@@ -1,30 +1,31 @@
 # kontiki-monitor
 
-kontiki-monitor watches a Kontiki registry and publishes `alert.normalized`.
+kontiki-monitor watches a Kontiki registry and publishes `alert.normalized`. The same process reads the mesh: a registry period, service logs, and an optional analysis journal.
 
 A service missing from the fleet, or short of active instances, opens `expected_service_missing` or `insufficient_active_instances`. An instance that registers, leaves, or changes state opens `instance_registered`, `instance_unregistered`, or `instance_state_changed`. The first sight of an exception fingerprint opens `exception_recorded`; a quiet period recovers it. Three failed sentinel heartbeats open `sentinel_unreachable`.
 
-Framework options (`kontiki.*`) are documented with Kontiki. Restart the service after a YAML change.
+Framework options (`kontiki.*`) are documented with Kontiki. Restart the service after a YAML change. An unknown key under `app.monitor` or `app.observer` prevents startup.
 
-## `kontiki_monitor`
+## `app.monitor`
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `kontiki_monitor.category` | `kontiki.registry` | Alert category on `alert.normalized`, and in the subscription catalog. |
-| `kontiki_monitor.poll_interval_seconds` | *(required)* | Seconds between the fleet poll and the exception-fingerprint recover sweep. Shipped configs use `30`. |
-| `kontiki_monitor.alert_ttl_hours` | unset | TTL hours written on `expires_at`. Omit or null leaves alerts without an expiry. |
-| `kontiki_monitor.expected_services` | `{}` | Fleet expectations. An empty map leaves the fleet poll off. Lifecycle and exception alerts still run. |
-| `kontiki_monitor.exception_recover_after_seconds` | `300` | Quiet seconds before `exception_recorded` is published again with `resolution=recovered`. |
-| `kontiki_monitor.silences_path` | `silences.json` | JSON file of silences, in the process directory. A missing file is an empty set. A corrupt file fails setup. |
-| `kontiki_monitor.sentinel` | unset | External heartbeat. Omit the block and no POST runs. |
+| `app.monitor.category` | `kontiki.registry` | Alert category on `alert.normalized`, and in the subscription catalog. |
+| `app.monitor.poll_interval_seconds` | *(required)* | Seconds between the fleet poll and the exception-fingerprint recover sweep. Shipped configs use `30`. |
+| `app.monitor.alert_ttl_hours` | unset | TTL hours written on `expires_at`. Omit or null leaves alerts without an expiry. |
+| `app.monitor.expected_services` | `{}` | Fleet expectations. An empty map leaves the fleet poll off. Lifecycle and exception alerts still run. |
+| `app.monitor.exception_recover_after_seconds` | `300` | Quiet seconds before `exception_recorded` is published again with `resolution=recovered`. |
+| `app.monitor.silences_path` | `silences.json` | JSON file of silences, in the process directory. A missing file is an empty set. A corrupt file fails setup. |
+| `app.monitor.sentinel` | unset | External heartbeat. Omit the block and no POST runs. |
 
 ```yaml
-kontiki_monitor:
-  category: kontiki.registry
-  poll_interval_seconds: 30
-  expected_services:
-    my-api-service:
-      min_active: 1
+app:
+  monitor:
+    category: kontiki.registry
+    poll_interval_seconds: 30
+    expected_services:
+      my-api-service:
+        min_active: 1
 ```
 
 RPC `list_open_alerts` returns the open fleet, exception, and sentinel snapshots, sorted by `alert_id`. In memory only.
@@ -33,20 +34,20 @@ Lifecycle events map one-to-one onto `alert.normalized`. `registry.exception.rec
 
 When `publish` raises `AmqpDisconnectedError`, that `alert.normalized` attempt is skipped.
 
-Silences are runtime state under `silences_path`, added and cleared over RPC or HTTP. They are kept across restarts.
+Silences are runtime state under `silences_path`. `add_silence` and `clear_silence` take a `service_name`. `list_silences` returns the set, sorted by `service_name`. They are kept across restarts. While a service is silenced, the fleet poll drops its open state without a recover, and lifecycle events for that service are not published. Clear is explicit.
 
-### `kontiki_monitor.expected_services`
+### `app.monitor.expected_services`
 
 Map of Registry service name → spec.
 
 | Field | Required | Description |
 |-------|----------|-------------|
 | *(key)* | yes | Exact Registry service name. |
-| `min_active` | no | Minimum instances with `status: active`. Default `1`. |
+| `min_active` | no | Minimum instances with `status: active`. Default `1`. A value below 1 prevents startup. |
 
 A missing service emits `expected_service_missing`. Too few active instances emit `insufficient_active_instances`. Each edge is published once.
 
-### `kontiki_monitor.sentinel`
+### `app.monitor.sentinel`
 
 When the block is present, a task calls Registry `get_services` and, only if that call returns, POSTs an empty body to `url` with `Authorization: Bearer {token}`. The client timeout is 10 seconds. A 2xx status is success. Any other status, a connection error, or a timeout is a failed POST. A failed `get_services` does not POST and does not count as a failed POST.
 
@@ -59,22 +60,86 @@ When the block is present, a task calls Registry `get_services` and, only if tha
 Three consecutive failed POSTs publish `sentinel_unreachable` once (`alert_id` `sentinel:unreachable`, severity `critical`, `attributes.resolution=open`, `attributes.sentinel_url` set to `url`). Further failures stay quiet. A successful POST before the third failure clears the streak. The first success while the alert is open publishes the same `alert_id` at severity `low`, with `attributes.resolution=recovered`. The subscription catalog exposes criterion `sentinel_url` (`eq`, `contains`).
 
 ```yaml
-kontiki_monitor:
-  sentinel:
-    url: https://sentinel.example/watchdogs/prod/heartbeat
-    token: "change-me"
-    interval_seconds: 60
+app:
+  monitor:
+    sentinel:
+      url: https://sentinel.example/watchdogs/prod/heartbeat
+      token: "change-me"
+      interval_seconds: 60
 ```
+
+## `app.observer`
+
+Omit `app.observer` and the registry readings stay available. `log` and `logs` answer `LOGS_DISABLED`. `analyze`, `refine`, `list_reports`, `get_report`, and `delete_report` answer `ANALYSIS_DISABLED`. No SQLite file is opened, and `kontiki.peers.ai` is not read.
+
+A null `observer` or `logs` block, a partial `logs` block, a null `auto` block, or an `auto` block without `cron` or `prompt` prevents startup. Omit `logs`, `analysis`, or `auto` and that part stays off.
+
+| Key | Default | Description |
+|-----|---------|-------------|
+| `app.observer.logs.directory` | *(required when `logs` is set)* | Directory of service log files. |
+| `app.observer.logs.max_lines` | *(required when `logs` is set)* | Maximum lines returned. `truncated` is true when the tail was cut. |
+| `app.observer.analysis.sqlite_path` | *(required when `analysis` is set)* | Journal file. Created at setup. |
+| `app.observer.analysis.ai_profile` | *(required when `analysis` is set)* | Sent as `profile` on `ai.run.requested`. |
+| `app.observer.analysis.run_timeout_seconds` | *(required when `analysis` is set)* | Age after which a pending run is failed with `EXPIRED`. |
+| `app.observer.analysis.recover_interval_seconds` | *(required when `analysis` is set)* | Seconds between expire sweeps. The sweep also runs at startup. |
+| `app.observer.analysis.auto.cron` | *(required when `auto` is set)* | Crontab of the system reading. It does not run at startup. |
+| `app.observer.analysis.auto.prompt` | *(required when `auto` is set)* | File read as the auto mission. |
+
+```yaml
+app:
+  observer:
+    logs:
+      directory: /logs
+      max_lines: 200
+    analysis:
+      sqlite_path: /var/lib/kontiki-monitor/observer.sqlite
+      ai_profile: ops
+      run_timeout_seconds: 900
+      recover_interval_seconds: 60
+      auto:
+        cron: "0 7 * * *"
+        prompt: /etc/kontiki-monitor/prompts/reading.md
+```
+
+With `analysis`, set `kontiki.peers.ai` to the AI service. If that session cannot be opened, `analyze` and `refine` return the error and no run is stored. The same failure on an auto tick is recorded on the registry.
+
+### Registry readings
+
+`census`, `exceptions`, `flows`, `flow`, and `failed_queues` need no observer block.
+
+`retained_from` is the oldest event timestamp, before any scope filter. `covered` is false when `retained_from` is missing or later than `since`. A null `since` starts at `retained_from`.
+
+A scope is `system` (no name), `group`, or `service`. A group scope keeps the services of that group. A flow stays whole when one of its hops is in the scope. `flow` returns the hop tree and drops context bodies. An unknown flow id is an empty tree. `failed_queues` returns a count per queue, not the message body.
+
+### Logs
+
+The file of an instance is `{service}-{id}.log`. `id` is the instance id without dashes, first 12 characters. Numeric backups (`{stem}.log.N`, highest N first) are read with the current file.
+
+`log` opens each instance that has a hop on that flow. A matching line contains `[flow=<id>]`. Following lines that do not start a new record stay with it. Lines are merged by timestamp. Only the last `max_lines` are returned.
+
+`logs` opens the instances in scope. A record is kept when its timestamp is inside `[since, until)`. The same cap applies. There is no `retained_from` and no `covered`.
+
+### Journal
+
+`analyze` starts a manual reading for one scope and one window (`1h`, `6h`, `24h`, `7d`). The run stays `pending` until `ai.run.completed` or `ai.run.failed`. The journal stores the mission. The session receives a fixed preamble, a blank line, then that mission.
+
+`refine` revises one `ready` report. The new run keeps the parent scope and period. The mission is the text sent to `refine`. An unknown id is `REPORT_NOT_FOUND`. A report that is not `ready` is `REPORT_NOT_READY`. Empty instructions are `EMPTY_INSTRUCTIONS`. A refused refine leaves the journal unchanged.
+
+`list_reports` returns every run, newest first. `get_report` returns one run, including `synthesis` or the failure `code` and `message`. A reply that arrives after the run is `ready` leaves the row unchanged. An empty synthesis is stored as `failed`.
+
+`delete_report` removes one finished run (`ready` or `failed`). The reply is `{}`. An unknown id is `REPORT_NOT_FOUND`. A `pending` run is `REPORT_NOT_READY` and stays in the journal. Deleting a parent leaves refine children in place; their `parent_id` is unchanged.
+
+An auto run uses scope `system`. `since` is the previous auto run's `until`, or `retained_from` when none exists. `until` is the time of the tick. The mission is the prompt file. A pending auto run is left in place. The recover task fails a pending run, manual or auto, once it is older than `run_timeout_seconds`. A `ready` run stays `ready`.
 
 ## Run
 
-The broker and the registry come from `stack/common.services.yaml`. `config/default.yaml` is the service file. `config/embedded.yaml` adds the demo fleet and HTTP silences on port 8091.
+The broker and the registry come from `stack/common.services.yaml`. `config/default.yaml` is the service file. `config/embedded.yaml` adds the demo fleet.
 
 ```bash
 docker run --rm \
   -v "$PWD/stack:/stack:ro" \
   -v "$PWD/config:/config:ro" \
-  ghcr.io/kontiki-org/kontiki-monitor:3.1.0 \
+  ghcr.io/kontiki-org/kontiki-monitor:4.0.0 \
   --config /stack/common.services.yaml \
   --config /config/default.yaml \
   --config /config/embedded.yaml

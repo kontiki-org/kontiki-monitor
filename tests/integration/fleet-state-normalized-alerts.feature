@@ -1,12 +1,5 @@
 @kontiki_monitor @fleet_state
 Feature: Detect fleet expectation failures as normalized alerts
-  In order to alert when expected Kontiki services are missing or under-provisioned
-  As the kontiki-monitor
-  I want judgments from Registry.get_services snapshots to become alert.normalized events on edges only
-
-  Judgment runs on each fleet poll. The When step is that poll observing a get_services snapshot.
-  Only services listed in expected_services are watched. missing wins over insufficient.
-  Open and recover use a stable alert_id; recover sets resolution=recovered.
 
   Background:
     Given the kontiki-monitor is running with the following configuration
@@ -31,12 +24,13 @@ Feature: Detect fleet expectation failures as normalized alerts
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 8
-        expected_services:
-          alpha-service:
-            min_active: 1
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 8
+          expected_services:
+            alpha-service:
+              min_active: 1
       """
 
   Scenario: Open expected_service_missing once and do not re-publish while it stays open

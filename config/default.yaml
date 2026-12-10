@@ -2,6 +2,7 @@ kontiki:
   registration:
     group: platform
 
-kontiki_monitor:
-  category: "kontiki.registry"
-  poll_interval_seconds: 30
+app:
+  monitor:
+    category: "kontiki.registry"
+    poll_interval_seconds: 30

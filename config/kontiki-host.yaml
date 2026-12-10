@@ -1,0 +1,12 @@
+kontiki:
+  service_name: edge-1
+
+app:
+  sqlite_path: /tmp/kontiki-host.sqlite
+  retention_hours: 168
+  sample_interval_seconds: 60
+  host:
+    filesystems:
+      - /
+    disk:
+      poll_interval_seconds: 30

@@ -25,7 +25,7 @@ class SilencesDelegate(ServiceDelegate):
     """On/off alert silences keyed by service_name, persisted as JSON."""
 
     async def setup(self):
-        self._path = self.container.settings.kontiki_monitor.silences_path
+        self._path = self.container.settings.app.monitor.silences_path
         self._silenced = set()
         self._load()
         logging.info("Silences configured path=%s", self._path)
@@ -47,7 +47,7 @@ class SilencesDelegate(ServiceDelegate):
         self._save()
         record: Silence = {"service_name": name}
         self.container.fleet.drop_service(name)
-        self.container.exceptions.drop_service(name)
+        self.container.exception_alerts.drop_service(name)
         logging.info("Silence added for service_name=%s", name)
         return record
 

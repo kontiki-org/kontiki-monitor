@@ -25,7 +25,7 @@ Images:
 
 | Image | Source |
 |---|---|
-| `kontiki-monitor:local` | this repo `Dockerfile` (`kontiki>=2.6.0,<3.0.0`, `boomerang-contracts>=2.0.0,<3.0.0`) |
+| `kontiki-monitor:local` | this repo `Dockerfile` (`kontiki>=2.8.0,<3.0.0`, `boomerang-contracts>=2.0.0,<3.0.0`) |
 | `kontiki-monitor-boomerang:local` | `Dockerfile.boomerang` (`boomerang-subscription==1.1.0`, `boomerang-email-notifier==1.1.0`, `boomerang-telegram-notifier==1.1.0`, `boomerang-alert-engine==1.0.0`, `kontiki>=2.6.0,<3.0.0`) |
 | `kontiki-monitor-registry:local` | `Dockerfile.kontiki-registry` (`kontiki>=2.6.0,<3.0.0`) |
 
@@ -37,7 +37,7 @@ Liveness probes use registry `GET /live/<service_name>` (Kontiki 1.3+), includin
 |---|---|
 | lavinmq | bus (`cloudamqp/lavinmq:2.11.1`, AMQP `:5672`, management `:15672`, `guest` / `guest`) |
 | kontiki-registry | Kontiki registry |
-| kontiki-monitor | Registry events + fleet → `alert.normalized` (HTTP silences `:8091`) |
+| kontiki-monitor | Registry events + fleet → `alert.normalized` |
 | subscription-service | YAML subscriptions (Boomerang) |
 | alert-engine-service | notification dispatch (Boomerang) |
 | email-notifier-service | email (MailHog locally) |

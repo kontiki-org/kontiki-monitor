@@ -6,13 +6,15 @@ import time
 from aiohttp import web
 from kontiki.testing import MockServiceManager, MockServiceRunner
 
-from tests.support.disk_fixture import stop_host_check_disk_container
+from tests.support.disk_fixture import stop_disk_container
 from tests.support.harness import repo_root, safe_unlink
+from tests.support.kontiki_host_runner import stop_fake_docker
 from tests.support.mocks import (
     SENTINEL_MOCK,
     SENTINEL_MOCK_PORT,
     SENTINEL_REGISTRY_FAIL,
     SENTINEL_UNREACHABLE,
+    AiMock,
     AlertNormalizedEventCatcher,
     NotificationPublisherMock,
     SentinelHttpMock,
@@ -56,14 +58,15 @@ def before_all(context):
     context.kontiki_monitor_process = None
     context.kontiki_monitor_config_path = None
     context.kontiki_monitor_config = None
-    context.host_check_process = None
-    context.host_check_config_path = None
-    context.host_check_disk_fixture = None
+    context.disk_fixture = None
+    context.kontiki_host_process = None
+    context.kontiki_host_config_path = None
+    context.kontiki_host_control = None
+    context.fake_docker = None
+    context.kontiki_host_name = None
     context.scenario_dir = None
     context.last_rpc_result = None
     context.last_rpc_error = None
-    context.last_http_status = None
-    context.last_http_body = None
 
     default_config = {"kontiki": {"amqp": {"url": "amqp://guest:guest@localhost/"}}}
     sentinel_config = {
@@ -78,6 +81,7 @@ def before_all(context):
     context.manager.add(NotificationPublisherMock, default_config)
     context.manager.add(AlertNormalizedEventCatcher, default_config)
     context.manager.add(ServiceRegistryMock, default_config)
+    context.manager.add(AiMock, default_config)
     context.manager.add(SentinelHttpMock, sentinel_config)
     context.runner = MockServiceRunner(context.manager)
     context.runner.start()
@@ -103,21 +107,29 @@ def _queue_sentinel_script(context, tags):
 
 
 def before_scenario(context, scenario):
-    context.amqp_disconnected = "amqp_disconnected" in scenario.effective_tags
     context.kontiki_monitor_config = None
+    context.kontiki_host_process = None
+    context.kontiki_host_config_path = None
+    context.kontiki_host_control = None
+    context.fake_docker = None
+    context.kontiki_host_name = None
     context.scenario_dir = None
     context.last_rpc_result = None
     context.last_rpc_error = None
-    context.last_http_status = None
-    context.last_http_body = None
     # Default silences_path is cwd/silences.json; clear leftovers between scenarios.
     safe_unlink(os.path.join(str(repo_root()), "silences.json"))
     context.manager.clean_events("alert-normalized-event-catcher")
+    context.manager.clean_events("kontiki-ai")
     context.manager.clean_remote_calls("ServiceRegistry")
     context.manager.clean_http_requests(SENTINEL_MOCK)
+    ServiceRegistryMock.methods = []
+    AiMock.reply_session = None
     _queue_sentinel_script(context, scenario.effective_tags)
     context.sentinel_rpc_index = 0
     context.sentinel_http_index = 0
+    context.registry_call_index = 0
+    context.rpc_queue_index = 0
+    context.placeholders = {}
 
 
 def after_scenario(context, scenario):
@@ -128,13 +140,16 @@ def after_scenario(context, scenario):
     context.kontiki_monitor_config_path = None
     context.kontiki_monitor_config = None
 
-    _stop_process(context.host_check_process)
-    context.host_check_process = None
-    safe_unlink(context.host_check_config_path)
-    context.host_check_config_path = None
+    stop_disk_container(context.disk_fixture)
+    context.disk_fixture = None
 
-    stop_host_check_disk_container(context.host_check_disk_fixture)
-    context.host_check_disk_fixture = None
+    _stop_process(context.kontiki_host_process)
+    context.kontiki_host_process = None
+    safe_unlink(context.kontiki_host_config_path)
+    context.kontiki_host_config_path = None
+    safe_unlink(context.kontiki_host_control)
+    context.kontiki_host_control = None
+    stop_fake_docker(context)
 
     if context.scenario_dir:
         shutil.rmtree(context.scenario_dir, ignore_errors=True)

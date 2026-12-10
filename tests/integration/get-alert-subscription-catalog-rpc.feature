@@ -1,12 +1,5 @@
 @kontiki_monitor
 Feature: Expose Kontiki Registry subscription catalog via RPC
-  In order to configure subscriptions from the platform catalog
-  As the kontiki-monitor
-  I want to return registry alert criteria metadata over RPC
-
-  Kontiki 1.1.0 publishes registry.instance.* and registry.exception.recorded on the bus.
-  This connector maps them to NormalizedAlert event types used in subscriptions.
-  instance_id is included in alert attributes for correlation but is not a subscription criterion (ephemeral per process start).
 
   Scenario: Return subscription catalog for Kontiki Registry alerts
     Given the kontiki-monitor is running with the following configuration
@@ -31,9 +24,10 @@ Feature: Expose Kontiki Registry subscription catalog via RPC
           level: DEBUG
           handlers:
             - file
-      kontiki_monitor:
-        category: "kontiki.registry"
-        poll_interval_seconds: 30
+      app:
+        monitor:
+          category: "kontiki.registry"
+          poll_interval_seconds: 30
       """
     When I call the RPC get_alert_subscription_catalog on the kontiki-monitor with the following arguments
       """

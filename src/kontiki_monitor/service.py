@@ -1,13 +1,12 @@
 import logging
+from typing import Literal
 
-from aiohttp import web
 from boomerang_contracts.alert.catalog import AlertConnectorCatalog
 from boomerang_contracts.alert.normalized import ALERT_NORMALIZED_EVENT, NormalizedAlert
 from kontiki.messaging import AmqpDisconnectedError, Messenger, on_event, rpc
 from kontiki.task.task import task
-from kontiki.web.web import http
 
-from kontiki_monitor.config import KontikiMonitorServiceConfig
+from kontiki_monitor.config import ServiceConfig
 from kontiki_monitor.delegates.catalog import CatalogDelegate
 from kontiki_monitor.delegates.exceptions import (
     REGISTRY_EVENT_EXCEPTION_RECORDED,
@@ -33,19 +32,34 @@ from kontiki_monitor.delegates.silences import (
     SilenceClear,
     SilencesDelegate,
 )
+from kontiki_monitor.journal.delegate import (
+    AnalysisDisabled,
+    EmptyInstructions,
+    JournalDelegate,
+    ReportNotFound,
+    ReportNotReady,
+)
+from kontiki_monitor.models import Scope
 from kontiki_monitor.names import KONTIKI_MONITOR_SERVICE_NAME
+from kontiki_monitor.registry import LogsDisabled, RegistryDelegate
 
 
 class KontikiMonitorService:
     name = KONTIKI_MONITOR_SERVICE_NAME
-    config_model = KontikiMonitorServiceConfig
+    config_model = ServiceConfig
     silences = SilencesDelegate()
     fleet = FleetDelegate()
-    exceptions = ExceptionsDelegate()
+    exception_alerts = ExceptionsDelegate()
     sentinel = SentinelDelegate()
     lifecycle = LifecycleDelegate()
     catalog = CatalogDelegate()
     messenger = Messenger()
+    registry = RegistryDelegate(messenger)
+    journal = JournalDelegate(messenger, registry)
+
+    # ------------------------------------------------------------
+    # Monitor
+    # ------------------------------------------------------------
 
     @rpc
     async def get_alert_subscription_catalog(self) -> AlertConnectorCatalog:
@@ -72,7 +86,7 @@ class KontikiMonitorService:
         """Return the open fleet, exception, and sentinel alerts, sorted by alert_id."""
         alerts = []
         alerts.extend(self.fleet.list_open_alerts())
-        alerts.extend(self.exceptions.list_open_alerts())
+        alerts.extend(self.exception_alerts.list_open_alerts())
         alerts.extend(self.sentinel.list_open_alerts())
         return sorted(alerts, key=lambda alert: alert.alert_id)
 
@@ -100,7 +114,7 @@ class KontikiMonitorService:
     @on_event(REGISTRY_EVENT_EXCEPTION_RECORDED)
     async def on_exception_recorded(self, payload):
         """Open exception_recorded on a new fingerprint and recover quiet ones."""
-        alerts = self.exceptions.observe(payload)
+        alerts = self.exception_alerts.observe(payload)
         for alert in alerts:
             logging.info(
                 "Publishing exception alert.normalized alert_id=%s resolution=%s",
@@ -138,13 +152,115 @@ class KontikiMonitorService:
     @task(interval=FLEET_POLL_INTERVAL_CONFIG_KEY, immediate=False)
     async def poll_exception_fingerprints(self):
         """Recover exception fingerprints that stayed quiet past the threshold."""
-        alerts = self.exceptions.sweep()
+        alerts = self.exception_alerts.sweep()
         for alert in alerts:
             logging.info(
                 "Publishing exception recover alert.normalized alert_id=%s",
                 alert.alert_id,
             )
             await self._publish_alert_normalized(alert)
+
+    # ------------------------------------------------------------
+    # Observer
+    # ------------------------------------------------------------
+
+    @rpc
+    async def census(self, scope: Scope, since: str | None, until: str | None):
+        """List live instances in scope for a covered period."""
+        return await self.registry.census(scope, since, until)
+
+    @rpc
+    async def exceptions(self, scope: Scope, since: str | None, until: str | None):
+        """List exceptions in scope for a covered period."""
+        return await self.registry.exceptions(scope, since, until)
+
+    @rpc
+    async def flows(self, scope: Scope, since: str | None, until: str | None):
+        """Summarise flows that touch the scope in a covered period."""
+        return await self.registry.flows(scope, since, until)
+
+    @rpc
+    async def flow(self, _id: str):
+        """Return the hop tree of one flow without its context bodies."""
+        return await self.registry.flow(_id)
+
+    @rpc(errors=[LogsDisabled])
+    async def log(self, _id: str):
+        """Return the log lines of one flow."""
+        return await self.registry.log(_id)
+
+    @rpc(errors=[LogsDisabled])
+    async def logs(self, scope: Scope, since: str | None, until: str | None):
+        """Return log lines in scope for a period."""
+        return await self.registry.logs(scope, since, until)
+
+    @rpc
+    async def failed_queues(self, scope: Scope):
+        """List competing failed-queue counts in scope."""
+        return await self.registry.failed_queues(scope)
+
+    @rpc(errors=[AnalysisDisabled])
+    async def analyze(
+        self,
+        scope: Scope,
+        window: Literal["1h", "6h", "24h", "7d"],
+        instructions: str,
+    ):
+        """Start a manual reading for one scope and window."""
+        return await self.journal.open_run(
+            origin="manual",
+            scope=scope,
+            window=window,
+            instructions=instructions,
+        )
+
+    @rpc(errors=[AnalysisDisabled, ReportNotFound, ReportNotReady, EmptyInstructions])
+    async def refine(self, run_id: str, instructions: str):
+        """Revise one ready report. The new mission decides the synthesis."""
+        return await self.journal.refine(run_id, instructions)
+
+    @rpc(errors=[AnalysisDisabled])
+    async def list_reports(self):
+        """List journal reports, newest first."""
+        return self.journal.list_reports()
+
+    @rpc(errors=[AnalysisDisabled])
+    async def get_report(self, run_id: str):
+        """Return one journal report by id."""
+        return self.journal.get_report(run_id)
+
+    @rpc(errors=[AnalysisDisabled, ReportNotFound, ReportNotReady])
+    async def delete_report(self, run_id: str):
+        """Remove one finished report from the journal."""
+        return self.journal.delete_report(run_id)
+
+    @on_event("ai.run.completed", in_session=True)
+    async def on_completed(self, payload):
+        """Finish a pending run from a successful AI result."""
+        await self.journal.complete(payload)
+
+    @on_event("ai.run.failed", in_session=True)
+    async def on_failed(self, payload):
+        """Mark a pending run failed from the AI session."""
+        await self.journal.fail(payload)
+
+    @task(
+        cron="app.observer.analysis.auto.cron",
+        use_config=True,
+        enabled_if_present="app.observer.analysis.auto",
+    )
+    async def auto(self):
+        """Start the system auto reading from the last ready cursor."""
+        await self.journal.open_run(origin="auto")
+
+    @task(
+        interval="app.observer.analysis.recover_interval_seconds",
+        immediate=True,
+        enabled_if_present="app.observer.analysis",
+    )
+    async def recover(self):
+        """Fail a run whose session never returns, so the next auto can start."""
+        await self.journal.expire()
 
     async def _publish_normalized_alert(self, registry_event_type, payload):
         alert = self.lifecycle.build_alert(registry_event_type, payload)
@@ -167,35 +283,3 @@ class KontikiMonitorService:
                 alert.alert_id,
                 alert.event_type,
             )
-
-    # ------------------------------------------------------------
-    # HTTP endpoints
-    # ------------------------------------------------------------
-    # Legacy
-    # ------------------------------------------------------------
-
-    @http("/silences", "GET")
-    async def http_list_silences(self, request):
-        _ = request
-        return self.silences.list()
-
-    @http("/silences", "POST")
-    async def http_add_silence(self, request):
-        try:
-            body = await request.json()
-        except Exception as err:
-            raise web.HTTPBadRequest(reason="Invalid JSON body") from err
-        if not isinstance(body, dict):
-            raise web.HTTPBadRequest(reason="JSON object required")
-        try:
-            return self.silences.add(body.get("service_name"))
-        except InvalidServiceName as err:
-            raise web.HTTPBadRequest(reason=str(err)) from err
-
-    @http("/silences/{service_name}", "DELETE")
-    async def http_clear_silence(self, request, service_name):
-        _ = request
-        try:
-            return self.silences.clear(service_name)
-        except InvalidServiceName as err:
-            raise web.HTTPBadRequest(reason=str(err)) from err
