@@ -12,5 +12,3 @@ app:
         min_active: 1
       email-notifier-service:
         min_active: 1
-      telegram-notifier-service:
-        min_active: 1

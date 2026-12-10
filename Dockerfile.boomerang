@@ -4,13 +4,14 @@ WORKDIR /app
 
 ENV PYTHONDONTWRITEBYTECODE=1
 ENV PYTHONUNBUFFERED=1
+# Split PyPI packages have no kontiki-boomerang metadata; set the image version.
+ENV BOOMERANG_VERSION=1.1.0
 
 RUN pip install --no-cache-dir -U pip \
     && pip install --no-cache-dir \
       "kontiki>=2.6.0,<3.0.0" \
       "boomerang-subscription==1.1.0" \
       "boomerang-alert-engine==1.0.0" \
-      "boomerang-email-notifier==1.1.0" \
-      "boomerang-telegram-notifier==1.1.0"
+      "boomerang-email-notifier==1.1.0"
 
 CMD ["boomerang-subscription", "--help"]

@@ -7,7 +7,7 @@
 
 
 Kontiki-monitor watches a Kontiki platform and raises alerts.
-[Boomerang](https://github.com/kontiki-org/boomerang) delivers them (email, Telegram, …).
+[Boomerang](https://github.com/kontiki-org/boomerang) delivers them (email, …).
 
 ## Services
 
@@ -35,24 +35,14 @@ Boomerang runs from its own images. [`boomerang-contracts`](https://pypi.org/pro
 
 Each service README lists its keys. A Registry and an AMQP broker sit beside the processes, as for any other Kontiki service.
 
-Publish a release with `make publish-kontiki-monitor VERSION=x.y.z` or `make publish-kontiki-host VERSION=x.y.z` (tag `service/version` → image + PyPI).
-
 ## Try it
 
-Docker Compose runs a demo app, the monitor, Boomerang, and a local mailbox (MailHog on `http://127.0.0.1:8025`). Telegram is optional: [bot token and chat id](docs/DEPLOYMENT_EMBEDDED.md#telegram).
+Docker Compose runs a demo app, the monitor, Boomerang, and a local mailbox (MailHog on `http://127.0.0.1:8025`).
 
 ```bash
 make stack-up
 make demo-app-degrade
-```
-
-<p align="center">
-  <img src="./assets/telegram-demo-app-degraded.png" alt="Telegram notification when demo-app-service goes degraded" width="420">
-</p>
-
-```bash
+# MailHog UI → http://127.0.0.1:8025
 make demo-app-recover
 make stack-down
 ```
-
-What the stack runs, and how to point it at your own chat: [docs/DEPLOYMENT_EMBEDDED.md](docs/DEPLOYMENT_EMBEDDED.md).

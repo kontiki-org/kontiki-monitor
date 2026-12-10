@@ -1,7 +1,7 @@
 # Embedded alerting stack owned by kontiki-monitor.
 #
 # Assembles: LavinMQ + Registry + kontiki-monitor + Boomerang (subscription,
-# alert-engine, email, telegram) + demo-app + MailHog.
+# alert-engine, email) + demo-app + MailHog.
 #
 # Boomerang runtime images install the service packages from PyPI (no sibling checkout).
 # Liveness: Kontiki 1.3+ GET /live/<service_name> on the registry.
@@ -115,32 +115,6 @@ services:
         [
           "CMD-SHELL",
           "python -c 'import urllib.request; urllib.request.urlopen(\"http://kontiki-registry:8080/live/email-notifier-service\", timeout=2).read()'",
-        ]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-      start_period: 30s
-
-  telegram-notifier-service:
-    <<: *boomerang-image
-    container_name: km-telegram-notifier-service
-    command: >
-      sh -c 'EXTRA=""; if [ -f /stack/telegram_notifier_bot_token.yaml ]; then EXTRA="--config /stack/telegram_notifier_bot_token.yaml"; fi;
-      exec boomerang-telegram-notifier --config /stack/common.services.yaml --config /stack/telegram_notifier.yaml $$EXTRA'
-    depends_on:
-      lavinmq:
-        condition: service_healthy
-      kontiki-registry:
-        condition: service_healthy
-    volumes:
-      - ./stack:/stack:ro
-      - ./data:/data
-    restart: unless-stopped
-    healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "python -c 'import urllib.request; urllib.request.urlopen(\"http://kontiki-registry:8080/live/telegram-notifier-service\", timeout=2).read()'",
         ]
       interval: 5s
       timeout: 3s

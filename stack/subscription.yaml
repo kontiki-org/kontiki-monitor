@@ -10,7 +10,6 @@ app:
   # deduplicated on (channel, endpoint_key).
   notification_channels:
     - email-notifier-service
-    - telegram-notifier-service
   subscriptions:
     demo-app-degraded:
       category: kontiki.registry
@@ -20,23 +19,19 @@ app:
           operator: eq
           value: degraded
       endpoints:
-        - telegram.ops_alerts
         - email.oncall
     registry-exceptions:
       category: kontiki.registry
       event_type: exception_recorded
       endpoints:
-        - telegram.ops_alerts
         - email.oncall
     fleet-service-missing:
       category: kontiki.registry
       event_type: expected_service_missing
       endpoints:
-        - telegram.ops_alerts
         - email.oncall
     fleet-insufficient-instances:
       category: kontiki.registry
       event_type: insufficient_active_instances
       endpoints:
-        - telegram.ops_alerts
         - email.oncall
