@@ -1,6 +1,12 @@
 # Changelog
 
+## [kontiki-host/1.1.0] - 2026-12-11
+
+- Breaking config: `app.host.filesystems` → `app.host.monitored_filesystems`; `app.host.disk` → `app.host.alerting.disk`.
+- Filesystem inspection under `app.host.inspection`: RPCs `list_path`, `disk_top`, `read_file`, `search` with independent `disk_usage_paths` / `browse_paths` allowlists and `list_path_max_entries` (default 100).
+
 ## [kontiki-host/1.0.0] - 2026-12-10
+
 
 - First independent release. PyPI package `kontiki-host` and image `ghcr.io/kontiki-org/kontiki-host:1.0.0`. Not bundled with the `kontiki-monitor` package.
 - Requires Kontiki `>=2.8.0,<3.0.0`.

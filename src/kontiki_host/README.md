@@ -1,6 +1,6 @@
 # kontiki-host
 
-`kontiki-host` publishes disk `alert.normalized` events and exposes host and Docker readings over RPC. Run one instance per machine. The full contract is in [docs/kontiki-host.md](../../docs/kontiki-host.md).
+`kontiki-host` publishes disk `alert.normalized` events and exposes host, Docker, and filesystem-inspection readings over RPC. Run one instance per machine. The full contract is in [docs/kontiki-host.md](../../docs/kontiki-host.md).
 
 Distributed as its own PyPI package and GHCR image (not bundled with `kontiki-monitor`):
 
@@ -8,7 +8,7 @@ Distributed as its own PyPI package and GHCR image (not bundled with `kontiki-mo
 pip install kontiki-host
 ```
 
-Image: `ghcr.io/kontiki-org/kontiki-host:1.0.0`.
+Image: `ghcr.io/kontiki-org/kontiki-host:1.1.0`.
 
 Framework options (`kontiki.*`) are documented with Kontiki. Restart the service after a YAML change. An unknown key under `app` prevents startup.
 
@@ -22,13 +22,17 @@ Framework options (`kontiki.*`) are documented with Kontiki. Restart the service
 | `app.host` | unset | Machine readings. Omit to leave host RPCs `HOST_DISABLED`. |
 | `app.host.proc_path` | `/proc` | Procfs for CPU, memory, diskstats, boot id, process counts. |
 | `app.host.net_path` | `/proc/net` | Network counters (`dev`, `snmp`). |
-| `app.host.filesystems` | `/` | Paths whose occupation is historized. Required non-empty when `disk` is set. |
-| `app.host.disk` | unset | Disk alerts on `filesystems`. Omit to leave disk alerts off. |
-| `app.host.disk.poll_interval_seconds` | *(required)* | Seconds between disk polls. |
-| `app.host.disk.warning_used_percent` | `90` | Warning threshold (`1..100`). |
-| `app.host.disk.critical_used_percent` | `95` | Critical threshold; at least `warning_used_percent`. |
-| `app.host.disk.category` | `kontiki.host` | Alert category. |
-| `app.host.disk.alert_ttl_hours` | unset | TTL on `expires_at`. Omit or null leaves alerts without expiry. |
+| `app.host.monitored_filesystems` | `/` | Paths whose occupation is historized. Required non-empty when `alerting.disk` is set. |
+| `app.host.alerting.disk` | unset | Disk alerts on `monitored_filesystems`. Omit to leave disk alerts off. |
+| `app.host.alerting.disk.poll_interval_seconds` | *(required)* | Seconds between disk polls. |
+| `app.host.alerting.disk.warning_used_percent` | `90` | Warning threshold (`1..100`). |
+| `app.host.alerting.disk.critical_used_percent` | `95` | Critical threshold; at least `warning_used_percent`. |
+| `app.host.alerting.disk.category` | `kontiki.host` | Alert category. |
+| `app.host.alerting.disk.alert_ttl_hours` | unset | TTL on `expires_at`. Omit or null leaves alerts without expiry. |
+| `app.host.inspection` | unset | On-demand filesystem inspection. Omit to leave inspection RPCs `*_DISABLED`. |
+| `app.host.inspection.disk_usage_paths` | `[]` | Allowlist for `disk_top` and `list_path` (`scope=disk_usage`). |
+| `app.host.inspection.browse_paths` | `[]` | Allowlist for `read_file`, `search`, and `list_path` (`scope=browse`). |
+| `app.host.inspection.list_path_max_entries` | `100` | Max entries returned by `list_path`. |
 | `app.docker` | unset | Docker inventory and events. Omit to leave Docker RPCs `DOCKER_DISABLED`. |
 | `app.docker.socket` | *(required when present)* | Docker Engine Unix socket, e.g. `unix:///var/run/docker.sock`. |
 
@@ -40,10 +44,18 @@ app:
   retention_hours: 168
   sample_interval_seconds: 60
   host:
-    filesystems:
+    monitored_filesystems:
       - /
-    disk:
-      poll_interval_seconds: 30
+    alerting:
+      disk:
+        poll_interval_seconds: 30
+    inspection:
+      disk_usage_paths:
+        - /var/lib/docker
+        - /var/log
+      browse_paths:
+        - /opt/kontiki
+      list_path_max_entries: 100
   docker:
     socket: unix:///var/run/docker.sock
 ```
@@ -61,12 +73,12 @@ docker run --rm \
   -v /var/run/docker.sock:/var/run/docker.sock \
   -v "$PWD/stack:/stack:ro" \
   -v "$PWD/config:/config:ro" \
-  ghcr.io/kontiki-org/kontiki-host:1.0.0 \
+  ghcr.io/kontiki-org/kontiki-host:1.1.0 \
   --config /stack/common.services.yaml \
   --config /config/kontiki-host.yaml
 ```
 
-Adjust mounts and `app.host.proc_path` / `net_path` / `filesystems` as in [docs/kontiki-host.md](../../docs/kontiki-host.md). From a checkout:
+Adjust mounts and `app.host.proc_path` / `net_path` / `monitored_filesystems` / `inspection` as in [docs/kontiki-host.md](../../docs/kontiki-host.md). From a checkout:
 
 ```bash
 poetry run kontiki-host \
