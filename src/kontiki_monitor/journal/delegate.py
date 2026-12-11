@@ -7,6 +7,7 @@ from kontiki.delegate import ServiceDelegate
 
 from kontiki_monitor.journal.store import Store
 from kontiki_monitor.models import Scope, scope_payload
+from kontiki_monitor.names import KONTIKI_MONITOR_SERVICE_NAME
 
 WINDOWS = {"1h": 3600, "6h": 6 * 3600, "24h": 86400, "7d": 7 * 86400}
 
@@ -48,6 +49,12 @@ REFINE = (
     "from what this run verified."
 )
 
+INCIDENT_WINDOW = (
+    "The window bounds events, logs, and flows. "
+    "Live readings stay open, including kontiki-host on the service machine: "
+    "disk occupation, processes, and containers."
+)
+
 RESPONSE_SCHEMA = {
     "type": "object",
     "additionalProperties": False,
@@ -63,8 +70,13 @@ class JournalDelegate(ServiceDelegate):
         super().__init__()
         self._messenger = messenger
         self._registry = registry
+        # One in-flight incident run and one grouped slot, per service.
+        self._pending = {}
+        self._deferred = {}
 
     async def setup(self):
+        self._pending = {}
+        self._deferred = {}
         self._store = None
         self._analysis = self.container.settings.app.observer.analysis
         if self._analysis is None:
@@ -99,7 +111,7 @@ class JournalDelegate(ServiceDelegate):
         if origin == "manual":
             mission = instructions
         else:
-            mission = _text(self._analysis.auto.prompt)
+            mission = _text(self._analysis.auto.scheduled.prompt)
         sent = _join(PREAMBLE, mission)
         return await self._start(
             origin, scope, window, since, until, mission, sent, None
@@ -142,28 +154,51 @@ class JournalDelegate(ServiceDelegate):
         if not isinstance(result, dict) or "synthesis" not in result:
             self._store.fail(ref, "UNUSABLE_RESULT", "Synthesis is empty.", tokens)
             logging.warning("run unusable id=%s", ref)
+            await self._release(run)
             return
         synthesis = result["synthesis"]
         if not isinstance(synthesis, str) or synthesis == "":
             self._store.fail(ref, "UNUSABLE_RESULT", "Synthesis is empty.", tokens)
             logging.warning("run unusable id=%s", ref)
+            await self._release(run)
             return
         if not self._store.ready(ref, synthesis, tokens):
             return
         logging.info("run ready id=%s origin=%s tokens=%s", ref, run["origin"], tokens)
+        await self._release(run)
 
     async def fail(self, payload):
         ref = payload["ref"]
+        run = self._store.pending(ref)
         tokens = _token_total(payload)
-        if not self._store.fail(ref, payload["code"], payload["message"], tokens):
+        if run is None or not self._store.fail(
+            ref, payload["code"], payload["message"], tokens
+        ):
             logging.warning("run terminal ignored ref=%s", ref)
             return
         logging.info("run failed id=%s code=%s tokens=%s", ref, payload["code"], tokens)
+        await self._release(run)
 
     async def expire(self):
-        count = self._store.expire(self._analysis.run_timeout_seconds)
-        if count:
-            logging.info("expired runs count=%s", count)
+        rows = self._store.expire(self._analysis.run_timeout_seconds)
+        if rows:
+            logging.info("expired runs count=%s", len(rows))
+        for row in rows:
+            await self._release(row)
+
+    def scheduled_enabled(self):
+        if self._analysis is None or self._analysis.auto is None:
+            return False
+        scheduled = self._analysis.auto.scheduled
+        if scheduled is None:
+            return False
+        return scheduled.enabled
+
+    async def note_alert(self, alert):
+        fact = _incident_fact(alert)
+        if fact is None:
+            return
+        await self._note(alert.attributes["service_name"], fact)
 
     def list_reports(self):
         self._require_analysis()
@@ -216,6 +251,67 @@ class JournalDelegate(ServiceDelegate):
         logging.info("run started id=%s origin=%s", run_id, origin)
         return {"id": run_id}
 
+    async def _note(self, service, fact):
+        if not self._incident_enabled():
+            return
+        if service == KONTIKI_MONITOR_SERVICE_NAME:
+            return
+        if service in self._pending:
+            self._deferred.setdefault(service, []).append(fact)
+            logging.info("incident grouped service=%s", service)
+            return
+        self._pending[service] = None
+        try:
+            started = await self._open_incident(service, [fact])
+        except Exception as exc:
+            self._pending.pop(service, None)
+            self._deferred.pop(service, None)
+            logging.warning("incident run failed service=%s error=%s", service, exc)
+            return
+        self._pending[service] = started["id"]
+
+    async def _release(self, run):
+        if run["origin"] != "incident":
+            return
+        service = run["scope_name"]
+        if self._pending.get(service) != run["id"]:
+            return
+        self._pending.pop(service, None)
+        facts = self._deferred.pop(service, [])
+        if not facts:
+            return
+        self._pending[service] = None
+        try:
+            started = await self._open_incident(service, facts)
+        except Exception as exc:
+            self._pending.pop(service, None)
+            logging.warning(
+                "incident follow-up failed service=%s error=%s", service, exc
+            )
+            return
+        self._pending[service] = started["id"]
+
+    async def _open_incident(self, service, facts):
+        mission = _incident_mission(facts)
+        until_at = datetime.now(timezone.utc)
+        since_at = until_at - timedelta(seconds=WINDOWS["1h"])
+        scope = Scope(kind="service", name=service)
+        return await self._start(
+            "incident",
+            scope,
+            "1h",
+            since_at.isoformat(),
+            until_at.isoformat(),
+            mission,
+            _join(PREAMBLE, mission),
+            None,
+        )
+
+    def _incident_enabled(self):
+        if self._analysis is None or self._analysis.auto is None:
+            return False
+        return self._analysis.auto.on_incident
+
     def _require_analysis(self):
         if self._analysis is None:
             raise AnalysisDisabled("Analysis is disabled.")
@@ -257,6 +353,33 @@ def _text(path):
     if text.endswith("\n"):
         text = text[:-1]
     return text
+
+
+def _incident_fact(alert):
+    attrs = alert.attributes
+    service = attrs.get("service_name")
+    if not service:
+        return None
+    if alert.event_type == "exception_recorded":
+        if attrs.get("resolution") != "open":
+            return None
+        kind = attrs.get("exception_type") or ""
+        if kind:
+            return "%s recorded %s: %s." % (service, kind, alert.body)
+        return "%s recorded %s." % (service, alert.body)
+    if alert.event_type != "instance_state_changed":
+        return None
+    state = attrs.get("new_state")
+    if state not in ("degraded", "down"):
+        return None
+    reason = attrs.get("reason")
+    if reason:
+        return "%s entered %s: %s." % (service, state, reason)
+    return "%s entered %s." % (service, state)
+
+
+def _incident_mission(facts):
+    return INCIDENT_WINDOW + " " + " ".join(facts)
 
 
 def _input(origin, scope, window, since, until):

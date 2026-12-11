@@ -9,7 +9,7 @@
 #     delete → remove one finished run by id
 #
 #   status: pending | ready | failed
-#   origin: auto | manual | refine
+#   origin: auto | manual | refine | incident
 #
 # Cursor for the next auto period: latest ready auto until_at.
 #
@@ -152,8 +152,17 @@ class Store:
         cutoff = (
             datetime.now(timezone.utc) - timedelta(seconds=timeout_seconds)
         ).isoformat()
+        rows = self._conn.execute(
+            """
+            SELECT * FROM runs
+            WHERE status = 'pending' AND created_at < ?
+            """,
+            (cutoff,),
+        ).fetchall()
+        if not rows:
+            return []
         with self._conn:
-            cur = self._conn.execute(
+            self._conn.execute(
                 """
                 UPDATE runs
                 SET status = 'failed', code = 'EXPIRED', message = 'Run timed out.',
@@ -162,7 +171,7 @@ class Store:
                 """,
                 (cutoff,),
             )
-        return cur.rowcount
+        return rows
 
     def list_reports(self):
         rows = self._conn.execute(
