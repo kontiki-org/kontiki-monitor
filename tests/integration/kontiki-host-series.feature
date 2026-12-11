@@ -34,7 +34,7 @@ Feature: Read one host series over a short window
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems:
+          monitored_filesystems:
             - /data
       """
 

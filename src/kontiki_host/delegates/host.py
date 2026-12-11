@@ -18,13 +18,14 @@ from kontiki_host.collect.disk import (
     severity_for_usage,
 )
 from kontiki_host.collect.net import read_net
+from kontiki_host.collect import inspect as fs_inspect
 from kontiki_host.collect.proc import (
     read_filesystems,
     read_proc,
     read_process,
     read_zombie_groups,
 )
-from kontiki_host.config import ensure_sample_interval
+from kontiki_host.config import DEFAULT_LIST_PATH_MAX_ENTRIES, ensure_sample_interval
 from kontiki_host.models import (
     HostDisabled,
     ProcessNotFound,
@@ -80,12 +81,24 @@ class HostDelegate(ServiceDelegate):
         logging.info("Network metrics source: %s", self._host.net_path)
         logging.info(
             "Filesystem monitoring: %s",
-            ", ".join(self._host.filesystems),
+            ", ".join(self._host.monitored_filesystems),
         )
-        if self._host.disk is None:
+        if self._disk_alerts() is None:
             logging.info("Disk alerts: off")
         else:
             logging.info("Disk alerts: on")
+        inspection = self._host.inspection
+        if inspection is None:
+            logging.info("Filesystem inspection: off")
+        else:
+            logging.info(
+                "Filesystem inspection disk_usage: %s",
+                ", ".join(inspection.disk_usage_paths) or "off",
+            )
+            logging.info(
+                "Filesystem inspection browse: %s",
+                ", ".join(inspection.browse_paths) or "off",
+            )
         logging.info("History store: %s", self._app.sqlite_path)
 
     async def stop(self):
@@ -93,12 +106,13 @@ class HostDelegate(ServiceDelegate):
             self._store.close()
 
     def catalog(self):
-        if self._host is None or self._host.disk is None:
+        disk = self._disk_alerts()
+        if disk is None:
             return empty_alert_subscription_catalog(self._name)
-        return build_alert_subscription_catalog(self._name, self._host.disk.category)
+        return build_alert_subscription_catalog(self._name, disk.category)
 
     def list_open_alerts(self):
-        if self._host is None or self._host.disk is None:
+        if self._disk_alerts() is None:
             return []
         alerts = [entry["alert"] for entry in self._open_high.values()]
         alerts.extend(entry["alert"] for entry in self._open_unavailable.values())
@@ -107,7 +121,7 @@ class HostDelegate(ServiceDelegate):
     def sample(self):
         raw = read_proc(self._host.proc_path)
         raw.update(read_net(self._host.net_path))
-        raw["filesystems"] = read_filesystems(self._host.filesystems)
+        raw["filesystems"] = read_filesystems(self._host.monitored_filesystems)
         raw["hostname"] = socket.gethostname()
         self.record(raw, datetime.now(timezone.utc))
 
@@ -232,7 +246,7 @@ class HostDelegate(ServiceDelegate):
 
     def build_disk_alerts(self):
         hostname = socket.gethostname()
-        mounts = collect_disk_state(self._host.filesystems)
+        mounts = collect_disk_state(self._host.monitored_filesystems)
         return self._evaluate(hostname, mounts)
 
     def zombie_processes(self):
@@ -246,6 +260,26 @@ class HostDelegate(ServiceDelegate):
         except FileNotFoundError:
             raise ProcessNotFound("Process not found.")
 
+    def list_path(self, path, scope):
+        return fs_inspect.list_path(
+            path,
+            scope,
+            self._disk_usage_paths(),
+            self._browse_paths(),
+            self._list_path_max_entries(),
+        )
+
+    def disk_top(self, path):
+        return fs_inspect.disk_top(path, self._disk_usage_paths())
+
+    def read_file(self, path, start_line, end_line):
+        return fs_inspect.read_file(
+            path, self._browse_paths(), start_line, end_line
+        )
+
+    def search(self, path, pattern):
+        return fs_inspect.search(path, self._browse_paths(), pattern)
+
     # -----
     # Internal
     # -----
@@ -253,6 +287,35 @@ class HostDelegate(ServiceDelegate):
     def _require(self):
         if self._host is None:
             raise HostDisabled("Host readings are disabled.")
+
+    def _disk_alerts(self):
+        if self._host is None or self._host.alerting is None:
+            return None
+        return self._host.alerting.disk
+
+    def _inspection(self):
+        if self._host is None:
+            return None
+        return self._host.inspection
+
+    def _disk_usage_paths(self):
+        inspection = self._inspection()
+        if inspection is None:
+            return []
+        return inspection.disk_usage_paths
+
+    def _browse_paths(self):
+        inspection = self._inspection()
+        if inspection is None:
+            return []
+        return inspection.browse_paths
+
+    def _list_path_max_entries(self):
+        inspection = self._inspection()
+        if inspection is None:
+            return DEFAULT_LIST_PATH_MAX_ENTRIES
+        return inspection.list_path_max_entries
+
 
     def _window(self, since, until, cap):
         return resolve_window(
@@ -278,7 +341,7 @@ class HostDelegate(ServiceDelegate):
 
     def _filesystems(self, window):
         rows = []
-        for path in self._host.filesystems:
+        for path in self._host.monitored_filesystems:
             rows.append(
                 {
                     "path": path,
@@ -362,11 +425,11 @@ class HostDelegate(ServiceDelegate):
         return delta
 
     def _evaluate(self, hostname, mounts):
-        disk = self._host.disk
+        disk = self._disk_alerts()
         current_high = {}
         current_unavailable = {}
         usage_by_path = {}
-        for path in self._host.filesystems:
+        for path in self._host.monitored_filesystems:
             mount = mounts[path]
             error = mount.get("error")
             if error:
@@ -426,13 +489,13 @@ class HostDelegate(ServiceDelegate):
         return alerts
 
     def _expires_at(self, occurred_at):
-        hours = self._host.disk.alert_ttl_hours
+        hours = self._disk_alerts().alert_ttl_hours
         if hours is not None and hours > 0:
             return occurred_at + timedelta(hours=hours)
         return None
 
     def _high_alert(self, path, hostname, used_percent, severity, resolution):
-        disk = self._host.disk
+        disk = self._disk_alerts()
         if resolution == "open":
             title = "%s on %s disk occupation high" % (path, self._name)
         else:
@@ -470,7 +533,7 @@ class HostDelegate(ServiceDelegate):
         return NormalizedAlert(
             alert_id="disk:%s:%s:unavailable" % (self._name, path),
             source=self._name,
-            category=self._host.disk.category,
+            category=self._disk_alerts().category,
             event_type=DISK_PATH_UNAVAILABLE,
             severity=severity,
             occurred_at=occurred_at,

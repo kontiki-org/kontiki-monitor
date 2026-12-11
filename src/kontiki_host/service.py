@@ -1,3 +1,4 @@
+import asyncio
 import logging
 
 from boomerang_contracts.alert.catalog import AlertConnectorCatalog
@@ -9,12 +10,17 @@ from kontiki_host.config import ServiceConfig
 from kontiki_host.delegates.docker import DockerDelegate
 from kontiki_host.delegates.host import HostDelegate
 from kontiki_host.models import (
+    BrowseDisabled,
     ContainerNotFound,
+    DiskUsageDisabled,
     DockerDisabled,
     DockerUnavailable,
     HostDisabled,
     NaiveTimestamp,
+    NotTextFile,
+    PathNotAllowed,
     ProcessNotFound,
+    SensitivePath,
     SubjectRequired,
     UnknownMetric,
     WindowTooWide,
@@ -74,6 +80,35 @@ class KontikiHostService:
         """Return one process: parent, name, command, and namespace PID."""
         return self.machine.process(pid)
 
+    @rpc(errors=[DiskUsageDisabled, BrowseDisabled, PathNotAllowed])
+    async def list_path(self, path: str, scope: str):
+        """Return the immediate entries of one allowlisted directory."""
+        return await asyncio.to_thread(self.machine.list_path, path, scope)
+
+    @rpc(errors=[DiskUsageDisabled, PathNotAllowed])
+    async def disk_top(self, path: str):
+        """Return the heaviest immediate children under a disk usage path."""
+        return await asyncio.to_thread(self.machine.disk_top, path)
+
+    @rpc(
+        errors=[
+            BrowseDisabled,
+            PathNotAllowed,
+            SensitivePath,
+            NotTextFile,
+        ]
+    )
+    async def read_file(self, path: str, start_line: int, end_line: int):
+        """Return one line interval from an allowlisted text file."""
+        return await asyncio.to_thread(
+            self.machine.read_file, path, start_line, end_line
+        )
+
+    @rpc(errors=[BrowseDisabled, PathNotAllowed])
+    async def search(self, path: str, pattern: str):
+        """Search names and content under an allowlisted browse path."""
+        return await asyncio.to_thread(self.machine.search, path, pattern)
+
     @rpc(errors=[DockerDisabled, DockerUnavailable])
     async def containers(self):
         """Return the current container inventory."""
@@ -119,9 +154,9 @@ class KontikiHostService:
         return self.docker.container_inspect(container_id)
 
     @task(
-        interval="app.host.disk.poll_interval_seconds",
+        interval="app.host.alerting.disk.poll_interval_seconds",
         immediate=True,
-        enabled_if_present="app.host.disk",
+        enabled_if_present="app.host.alerting.disk",
     )
     async def poll_disk_usage(self):
         alerts = self.machine.build_disk_alerts()

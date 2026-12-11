@@ -179,9 +179,11 @@ def make_path_unavailable(fixture, container_path):
 
 def start_kontiki_host_disk_container(config):
     host = (config.get("app") or {}).get("host") or {}
-    paths = list(host.get("filesystems") or [])
+    paths = list(host.get("monitored_filesystems") or [])
     if not paths:
-        raise RuntimeError("app.host.filesystems required for disk fixture container")
+        raise RuntimeError(
+            "app.host.monitored_filesystems required for disk fixture container"
+        )
     ensure_disk_test_image()
     work = tempfile.mkdtemp(prefix="km-disk-")
     host_by_container = {}

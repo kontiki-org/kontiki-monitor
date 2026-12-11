@@ -30,14 +30,15 @@ Feature: Detect high disk occupation as normalized alerts
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /mnt/root
             - /mnt/var
-          disk:
-            category: kontiki.host
-            poll_interval_seconds: 8
-            warning_used_percent: 90
-            critical_used_percent: 95
+          alerting:
+            disk:
+              category: kontiki.host
+              poll_interval_seconds: 8
+              warning_used_percent: 90
+              critical_used_percent: 95
       """
 
   Scenario: Open disk_space_high at warning when occupation reaches the warning threshold

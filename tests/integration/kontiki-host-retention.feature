@@ -34,7 +34,7 @@ Feature: Drop samples older than the retention
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems: []
+          monitored_filesystems: []
       """
     When the host takes a sample from the following reading
       """

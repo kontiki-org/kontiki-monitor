@@ -30,11 +30,12 @@ Feature: Disk alert thresholds and category have defaults
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /mnt/root
             - /mnt/var
-          disk:
-            poll_interval_seconds: 8
+          alerting:
+            disk:
+              poll_interval_seconds: 8
       """
     When a disk usage poll observes the mounts filled as follows
       | path      | percent |

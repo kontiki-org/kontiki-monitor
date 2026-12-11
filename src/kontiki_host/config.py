@@ -1,4 +1,5 @@
-# Host service configuration: shared history, machine readings, disk alerts, Docker.
+# Host service configuration: shared history, machine readings, disk alerts,
+# filesystem inspection, Docker.
 #
 # Example (all fields):
 #
@@ -9,14 +10,23 @@
 #   host:
 #     proc_path: /proc
 #     net_path: /proc/net
-#     filesystems:
+#     monitored_filesystems:
 #       - /
-#     disk:
-#       category: kontiki.host
-#       poll_interval_seconds: 30
-#       warning_used_percent: 90
-#       critical_used_percent: 95
-#       alert_ttl_hours: null
+#     alerting:
+#       disk:
+#         category: kontiki.host
+#         poll_interval_seconds: 30
+#         warning_used_percent: 90
+#         critical_used_percent: 95
+#         alert_ttl_hours: null
+#     inspection:
+#       disk_usage_paths:
+#         - /var/lib/docker
+#         - /var/log
+#       browse_paths:
+#         - /opt/kontiki
+#         - /etc/kontiki
+#       list_path_max_entries: 100
 #   docker:
 #     socket: unix:///var/run/docker.sock
 
@@ -25,6 +35,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 HOST_CATEGORY = "kontiki.host"
 DEFAULT_SAMPLE_INTERVAL_SECONDS = 60
 DEFAULT_RETENTION_HOURS = 168
+DEFAULT_LIST_PATH_MAX_ENTRIES = 100
 
 
 class DiskConfig(BaseModel):
@@ -40,15 +51,38 @@ class DiskConfig(BaseModel):
     def category_not_blank(cls, value):
         value = value.strip()
         if not value:
-            raise ValueError("app.host.disk.category is required")
+            raise ValueError("app.host.alerting.disk.category is required")
         return value
 
     @model_validator(mode="after")
     def critical_at_least_warning(self):
         if self.critical_used_percent < self.warning_used_percent:
             raise ValueError(
-                "app.host.disk.critical_used_percent must be >= warning_used_percent"
+                "app.host.alerting.disk.critical_used_percent must be >= "
+                "warning_used_percent"
             )
+        return self
+
+
+class AlertingConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    disk: DiskConfig = None
+
+
+class InspectionConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    disk_usage_paths: list[str] = Field(default_factory=list)
+    browse_paths: list[str] = Field(default_factory=list)
+    list_path_max_entries: int = Field(default=DEFAULT_LIST_PATH_MAX_ENTRIES, ge=1)
+
+    @model_validator(mode="after")
+    def clean_paths(self):
+        self.disk_usage_paths = _clean_path_list(
+            self.disk_usage_paths, "app.host.inspection.disk_usage_paths"
+        )
+        self.browse_paths = _clean_path_list(
+            self.browse_paths, "app.host.inspection.browse_paths"
+        )
         return self
 
 
@@ -56,8 +90,9 @@ class HostConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
     proc_path: str = "/proc"
     net_path: str = "/proc/net"
-    filesystems: list[str] = Field(default_factory=lambda: ["/"])
-    disk: DiskConfig = None
+    monitored_filesystems: list[str] = Field(default_factory=lambda: ["/"])
+    alerting: AlertingConfig = None
+    inspection: InspectionConfig = None
 
     @field_validator("proc_path", "net_path")
     @classmethod
@@ -68,17 +103,16 @@ class HostConfig(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def filesystems_when_disk(self):
-        cleaned = []
-        for item in self.filesystems:
-            path = item.strip()
-            if not path:
-                raise ValueError("app.host.filesystems entries must not be blank")
-            cleaned.append(path)
-        self.filesystems = cleaned
-        if self.disk is not None and not self.filesystems:
+    def monitored_when_disk_alerts(self):
+        cleaned = _clean_path_list(
+            self.monitored_filesystems, "app.host.monitored_filesystems"
+        )
+        self.monitored_filesystems = cleaned
+        disk = None if self.alerting is None else self.alerting.disk
+        if disk is not None and not self.monitored_filesystems:
             raise ValueError(
-                "app.host.filesystems must list at least one path when disk is set"
+                "app.host.monitored_filesystems must list at least one path "
+                "when alerting.disk is set"
             )
         return self
 
@@ -121,3 +155,18 @@ class ServiceConfig(BaseModel):
 def ensure_sample_interval(config):
     app = config.setdefault("app", {})
     app.setdefault("sample_interval_seconds", DEFAULT_SAMPLE_INTERVAL_SECONDS)
+
+
+# -----
+# Internal
+# -----
+
+
+def _clean_path_list(paths, label):
+    cleaned = []
+    for item in paths:
+        path = item.strip()
+        if not path:
+            raise ValueError("%s entries must not be blank" % label)
+        cleaned.append(path)
+    return cleaned
