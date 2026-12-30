@@ -82,7 +82,7 @@ Feature: An incident starts a reading
       {
         "ref": "[RUN_ID]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -102,7 +102,7 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
 
   Scenario: The same fingerprint does not start another reading
     Given the journal contains
@@ -144,7 +144,7 @@ Feature: An incident starts a reading
       {
         "ref": "[RUN_ID]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -164,7 +164,7 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
     When a "registry.exception.recorded" event is published with payload
       """
       {
@@ -178,7 +178,7 @@ Feature: An incident starts a reading
     Then no "alert.normalized" event is published
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
 
   Scenario: A silenced service does not start a reading
     Given the journal contains
@@ -247,7 +247,7 @@ Feature: An incident starts a reading
       {
         "ref": "[RUN_ID]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered degraded: demo degrade requested.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered degraded: demo degrade requested.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -267,7 +267,7 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered degraded: demo degrade requested. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered degraded: demo degrade requested. |  |  |  |  |  | [TIMESTAMP] |
 
   Scenario: Entering down starts a reading
     Given the journal contains
@@ -309,7 +309,7 @@ Feature: An incident starts a reading
       {
         "ref": "[RUN_ID]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered down.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered down.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -329,7 +329,7 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered down. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered down. |  |  |  |  |  | [TIMESTAMP] |
 
   Scenario: Returning to active does not start a reading
     Given the journal contains
@@ -451,7 +451,7 @@ Feature: An incident starts a reading
       {
         "ref": "[RUN_ID]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -471,7 +471,7 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
     When a "registry.instance.status_changed" event is published with payload
       """
       {
@@ -540,7 +540,7 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
     When kontiki-ai returns the ai.run.completed event on the session with the following payload
       """
       {
@@ -555,7 +555,7 @@ Feature: An incident starts a reading
       {
         "ref": "[RUN_ID_2]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered degraded: demo degrade requested. payment-service recorded TimeoutError: upstream timed out.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered degraded: demo degrade requested. payment-service recorded TimeoutError: upstream timed out.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -575,8 +575,8 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | ready | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. | Nothing to report. |  |  |  |  | [TIMESTAMP] |
-      | [RUN_ID_2] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered degraded: demo degrade requested. payment-service recorded TimeoutError: upstream timed out. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | ready | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. | Nothing to report. |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID_2] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered degraded: demo degrade requested. payment-service recorded TimeoutError: upstream timed out. |  |  |  |  |  | [TIMESTAMP] |
 
   Scenario: A failed run releases the grouped follow-up
     Given the journal contains
@@ -618,7 +618,7 @@ Feature: An incident starts a reading
       {
         "ref": "[RUN_ID]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -638,7 +638,7 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
     When a "registry.instance.status_changed" event is published with payload
       """
       {
@@ -673,7 +673,7 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
     When kontiki-ai returns the ai.run.failed event on the session with the following payload
       """
       {
@@ -687,7 +687,7 @@ Feature: An incident starts a reading
       {
         "ref": "[RUN_ID_2]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered down.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered down.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -707,5 +707,5 @@ Feature: An incident starts a reading
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | failed | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  | MAX_RUN_SECONDS | Run time limit exceeded: 180s |  |  | [TIMESTAMP] |
-      | [RUN_ID_2] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered down. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | failed | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  | MAX_RUN_SECONDS | Run time limit exceeded: 180s |  |  | [TIMESTAMP] |
+      | [RUN_ID_2] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered down. |  |  |  |  |  | [TIMESTAMP] |

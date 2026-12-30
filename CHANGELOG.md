@@ -1,5 +1,9 @@
 # Changelog
 
+## [kontiki-monitor/4.1.0] - 2026-12-11
+
+- Breaking config: `app.observer.analysis.auto.cron` and `prompt` move under `auto.scheduled` (`enabled` defaults to true). `auto.on_incident` (default false) starts a journal reading on a new exception fingerprint and on entry into `degraded` or `down`. The `alert.normalized` payload is unchanged.
+
 ## [kontiki-host/1.1.0] - 2026-12-11
 
 - Breaking config: `app.host.filesystems` → `app.host.monitored_filesystems`; `app.host.disk` → `app.host.alerting.disk`.

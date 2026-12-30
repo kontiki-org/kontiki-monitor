@@ -50,9 +50,12 @@ REFINE = (
 )
 
 INCIDENT_WINDOW = (
-    "The window bounds events, logs, and flows. "
-    "Live readings stay open, including kontiki-host on the service machine: "
-    "disk occupation, processes, and containers."
+    "The report adds what the alert does not say. "
+    "Keep it concise. Report only findings that help explain the incident, "
+    "its context or its consequences. "
+    "Distinguish facts from hypotheses. "
+    "Omit irrelevant metrics and redundant information. "
+    "The window bounds events, logs, and flows. Live readings stay open."
 )
 
 RESPONSE_SCHEMA = {

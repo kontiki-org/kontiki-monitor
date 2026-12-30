@@ -72,7 +72,7 @@ app:
 
 Omit `app.observer` and the registry readings stay available. `log` and `logs` answer `LOGS_DISABLED`. `analyze`, `refine`, `list_reports`, `get_report`, and `delete_report` answer `ANALYSIS_DISABLED`. No SQLite file is opened, and `kontiki.peers.ai` is not read.
 
-A null `observer` or `logs` block, a partial `logs` block, a null `auto` block, or an `auto` block without `cron` or `prompt` prevents startup. Omit `logs`, `analysis`, or `auto` and that part stays off.
+A null `observer`, `logs`, `auto`, or `scheduled` block prevents startup. A partial `logs` block prevents startup. A `scheduled` block without `cron` or `prompt` prevents startup, including when `enabled` is false. Omit `logs`, `analysis`, `auto`, or `scheduled` and that part stays off.
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -82,8 +82,10 @@ A null `observer` or `logs` block, a partial `logs` block, a null `auto` block, 
 | `app.observer.analysis.ai_profile` | *(required when `analysis` is set)* | Sent as `profile` on `ai.run.requested`. |
 | `app.observer.analysis.run_timeout_seconds` | *(required when `analysis` is set)* | Age after which a pending run is failed with `EXPIRED`. |
 | `app.observer.analysis.recover_interval_seconds` | *(required when `analysis` is set)* | Seconds between expire sweeps. The sweep also runs at startup. |
-| `app.observer.analysis.auto.cron` | *(required when `auto` is set)* | Crontab of the system reading. It does not run at startup. |
-| `app.observer.analysis.auto.prompt` | *(required when `auto` is set)* | File read as the auto mission. |
+| `app.observer.analysis.auto.on_incident` | `false` | Start an incident reading on a new exception fingerprint, and on entry into `degraded` or `down`. |
+| `app.observer.analysis.auto.scheduled.enabled` | `true` | When `scheduled` is set, run the system reading on `cron`. `false` keeps `cron` and `prompt` and starts no run. |
+| `app.observer.analysis.auto.scheduled.cron` | *(required when `scheduled` is set)* | Crontab of the system reading. It does not run at startup. |
+| `app.observer.analysis.auto.scheduled.prompt` | *(required when `scheduled` is set)* | File read as the system-reading mission. |
 
 ```yaml
 app:
@@ -97,11 +99,14 @@ app:
       run_timeout_seconds: 900
       recover_interval_seconds: 60
       auto:
-        cron: "0 7 * * *"
-        prompt: /etc/kontiki-monitor/prompts/reading.md
+        on_incident: false
+        scheduled:
+          enabled: true
+          cron: "0 7 * * *"
+          prompt: /etc/kontiki-monitor/prompts/reading.md
 ```
 
-With `analysis`, set `kontiki.peers.ai` to the AI service. If that session cannot be opened, `analyze` and `refine` return the error and no run is stored. The same failure on an auto tick is recorded on the registry.
+With `analysis`, set `kontiki.peers.ai` to the AI service. If that session cannot be opened, `analyze` and `refine` return the error and no run is stored. The same failure on a scheduled tick is recorded on the registry.
 
 ### Registry readings
 
@@ -129,7 +134,15 @@ The file of an instance is `{service}-{id}.log`. `id` is the instance id without
 
 `delete_report` removes one finished run (`ready` or `failed`). The reply is `{}`. An unknown id is `REPORT_NOT_FOUND`. A `pending` run is `REPORT_NOT_READY` and stays in the journal. Deleting a parent leaves refine children in place; their `parent_id` is unchanged.
 
-An auto run uses scope `system`. `since` is the previous auto run's `until`, or `retained_from` when none exists. `until` is the time of the tick. The mission is the prompt file. A pending auto run is left in place. The recover task fails a pending run, manual or auto, once it is older than `run_timeout_seconds`. A `ready` run stays `ready`.
+A scheduled run uses scope `system`. `since` is the previous scheduled run's `until`, or `retained_from` when none exists. `until` is the time of the tick. The mission is the prompt file. A pending scheduled run is left in place. With `enabled: false` the tick returns without opening a session. The recover task fails a pending run, manual, scheduled, or incident, once it is older than `run_timeout_seconds`. A `ready` run stays `ready`.
+
+With `on_incident: true`, a reading starts after the alert is published. The alert payload is unchanged. The trigger is a new exception fingerprint (service, type, message), or an entry into `degraded` or `down`. A repeat of the same fingerprint, a recover, a return to `active`, a silenced service, and `kontiki-monitor` itself do not start a reading.
+
+One service has one incident run in flight and one slot. Incidents that arrive during the run accumulate in that slot. When the run becomes `ready`, `failed`, or `expired`, one follow-up run starts with those facts and the slot is cleared.
+
+The run origin is `incident`. The scope is `service`. The window is `1h`, ending when the run starts. The mission is the journal preamble, then a fixed text: the report adds what the alert does not say, keeps to findings that explain the incident, its context or its consequences, separates facts from hypotheses, and leaves out irrelevant metrics and repetition. The window bounds events, logs, and flows. Live readings stay open. The grouped facts follow on the same line. `list_reports`, `get_report`, `refine`, and `delete_report` apply as for any other run.
+
+If the session cannot be opened, no incident run is stored and the slot is not filled again by that failure. A warning is logged. The error is not raised. A `failed` or `expired` incident run is not a new incident.
 
 ## Run
 
@@ -139,7 +152,7 @@ The broker and the registry come from `stack/common.services.yaml`. `config/defa
 docker run --rm \
   -v "$PWD/stack:/stack:ro" \
   -v "$PWD/config:/config:ro" \
-  ghcr.io/kontiki-org/kontiki-monitor:4.0.0 \
+  ghcr.io/kontiki-org/kontiki-monitor:4.1.0 \
   --config /stack/common.services.yaml \
   --config /config/default.yaml \
   --config /config/embedded.yaml

@@ -15,7 +15,7 @@ This repository is a monorepo. Each service is released as its **own PyPI packag
 
 | Service | Role | Package | Image |
 |---|---|---|---|
-| [kontiki-monitor](src/kontiki_monitor/README.md) | A service missing or short of active instances. An instance that registers, leaves, or changes state. The first sight of an exception, recovered after a quiet period. Three failed sentinel heartbeats. Registry, log, and analysis readings of the mesh. | [`kontiki-monitor`](https://pypi.org/project/kontiki-monitor/) | `ghcr.io/kontiki-org/kontiki-monitor:4.0.0` |
+| [kontiki-monitor](src/kontiki_monitor/README.md) | A service missing or short of active instances. An instance that registers, leaves, or changes state. The first sight of an exception, recovered after a quiet period. Three failed sentinel heartbeats. Registry, log, and analysis readings of the mesh, including a reading on a new exception or on entry into degraded or down. | [`kontiki-monitor`](https://pypi.org/project/kontiki-monitor/) | `ghcr.io/kontiki-org/kontiki-monitor:4.1.0` |
 | [kontiki-host](src/kontiki_host/README.md) | Disk occupation alerts. Host and Docker readings on the monitor's `since` / `until` window. On-demand filesystem inspection (usage and browse allowlists). | [`kontiki-host`](https://pypi.org/project/kontiki-host/) | `ghcr.io/kontiki-org/kontiki-host:1.1.0` |
 
 ```bash
@@ -26,7 +26,7 @@ pip install kontiki-host
 
 | Images | Kontiki |
 |--------|---------|
-| `kontiki-monitor` `4.0.0`, `kontiki-host` `1.1.0` | `>=2.8.0,<3.0.0` |
+| `kontiki-monitor` `4.1.0`, `kontiki-monitor` `4.0.0`, `kontiki-host` `1.1.0` | `>=2.8.0,<3.0.0` |
 | `kontiki-monitor` `3.1.0`, `host-check-service` `1.1.0` | `>=2.6.0,<3.0.0` |
 | `kontiki-monitor` `3.0.0`, `kontiki-monitor` `1.0.0`, `host-check-service` `1.0.0` | `>=2.0.0,<3.0.0` |
 

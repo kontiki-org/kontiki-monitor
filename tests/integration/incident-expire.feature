@@ -80,7 +80,7 @@ Feature: An expired run releases the grouped follow-up
       {
         "ref": "[RUN_ID]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -100,7 +100,7 @@ Feature: An expired run releases the grouped follow-up
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  |  |  |  |  | [TIMESTAMP] |
     When a "registry.instance.status_changed" event is published with payload
       """
       {
@@ -139,7 +139,7 @@ Feature: An expired run releases the grouped follow-up
       {
         "ref": "[RUN_ID_2]",
         "profile": "ops",
-        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered down.",
+        "instructions": "The synthesis is Markdown.\nIt answers the mission.\nIt is written in the language of the mission.\nIt relies on the tools and the input.\n\nThe report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered down.",
         "input": {
           "origin": "incident",
           "scope": {"kind": "service", "name": "payment-service"},
@@ -159,5 +159,5 @@ Feature: An expired run releases the grouped follow-up
       """
     Then the journal contains
       | id | origin | scope_kind | scope_name | window | since_at | until_at | status | prompt | synthesis | code | message | tokens | parent_id | created_at |
-      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | failed | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service recorded RuntimeError: SMTP connection refused. |  | EXPIRED | Run timed out. |  |  | [TIMESTAMP] |
-      | [RUN_ID_2] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The window bounds events, logs, and flows. Live readings stay open, including kontiki-host on the service machine: disk occupation, processes, and containers. payment-service entered down. |  |  |  |  |  | [TIMESTAMP] |
+      | [RUN_ID] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | failed | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service recorded RuntimeError: SMTP connection refused. |  | EXPIRED | Run timed out. |  |  | [TIMESTAMP] |
+      | [RUN_ID_2] | incident | service | payment-service | 1h | [SINCE:1h] | [TIMESTAMP] | pending | The report adds what the alert does not say. Keep it concise. Report only findings that help explain the incident, its context or its consequences. Distinguish facts from hypotheses. Omit irrelevant metrics and redundant information. The window bounds events, logs, and flows. Live readings stay open. payment-service entered down. |  |  |  |  |  | [TIMESTAMP] |
