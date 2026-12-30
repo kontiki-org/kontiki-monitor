@@ -89,9 +89,7 @@ def disk_top(path, disk_usage_paths):
     with os.scandir(real) as scan:
         for entry in scan:
             child_path = entry.path
-            allocated, nodes[0] = _allocated_tree(
-                child_path, root_dev, 0, nodes[0]
-            )
+            allocated, nodes[0] = _allocated_tree(child_path, root_dev, 0, nodes[0])
             children.append(
                 {
                     "path": os.path.join(path, entry.name),
@@ -117,7 +115,6 @@ def read_file(path, browse_paths, start_line, end_line):
         raise ValueError("Invalid line interval.")
     capped_end = min(end_line, start_line + READ_FILE_MAX_LINES - 1)
     truncated = capped_end < end_line
-    lines = []
     with open(real, "rb") as handle:
         sample = handle.read(8192)
         if b"\0" in sample:
@@ -191,9 +188,7 @@ def search(path, browse_paths, pattern):
             files_seen += 1
             if pattern in name:
                 rel = _display_path(path, real, file_real)
-                matches.append(
-                    {"path": rel, "line": 0, "excerpt": name}
-                )
+                matches.append({"path": rel, "line": 0, "excerpt": name})
                 if len(matches) >= SEARCH_MAX_MATCHES:
                     truncated = True
                     break

@@ -10,6 +10,7 @@ from kontiki_host.catalog import (
     build_alert_subscription_catalog,
     empty_alert_subscription_catalog,
 )
+from kontiki_host.collect import inspect as fs_inspect
 from kontiki_host.collect.disk import (
     DISK_PATH_UNAVAILABLE,
     DISK_SPACE_HIGH,
@@ -18,7 +19,6 @@ from kontiki_host.collect.disk import (
     severity_for_usage,
 )
 from kontiki_host.collect.net import read_net
-from kontiki_host.collect import inspect as fs_inspect
 from kontiki_host.collect.proc import (
     read_filesystems,
     read_proc,
@@ -273,9 +273,7 @@ class HostDelegate(ServiceDelegate):
         return fs_inspect.disk_top(path, self._disk_usage_paths())
 
     def read_file(self, path, start_line, end_line):
-        return fs_inspect.read_file(
-            path, self._browse_paths(), start_line, end_line
-        )
+        return fs_inspect.read_file(path, self._browse_paths(), start_line, end_line)
 
     def search(self, path, pattern):
         return fs_inspect.search(path, self._browse_paths(), pattern)
@@ -315,7 +313,6 @@ class HostDelegate(ServiceDelegate):
         if inspection is None:
             return DEFAULT_LIST_PATH_MAX_ENTRIES
         return inspection.list_path_max_entries
-
 
     def _window(self, since, until, cap):
         return resolve_window(
