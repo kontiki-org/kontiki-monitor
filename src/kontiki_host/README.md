@@ -1,6 +1,6 @@
 # kontiki-host
 
-`kontiki-host` publishes disk `alert.normalized` events and exposes host, Docker, and filesystem-inspection readings over RPC. Run one instance per machine. The full contract is in [docs/kontiki-host.md](../../docs/kontiki-host.md).
+`kontiki-host` publishes disk `alert.normalized` events and exposes host, Docker, and filesystem-inspection readings over RPC. Run one instance per machine.
 
 Distributed as its own PyPI package and GHCR image (not bundled with `kontiki-monitor`):
 
@@ -62,6 +62,32 @@ app:
 
 On a shared broker, set `kontiki.service_name` per host. That name is the Boomerang `source` and the subscription criterion `host`.
 
+## Alerts
+
+`disk_space_high` opens at `warning`, then at `critical` when occupation crosses the second threshold. The same severity is not republished. Below the warning threshold the same `alert_id` recovers. `disk_path_unavailable` opens when a path cannot be read, and recovers when it can. `alert_id` is `disk:{service_name}:{path}` and `disk:{service_name}:{path}:unavailable`. `list_open_alerts` returns the open disk alerts, sorted by `alert_id`. The open set is in memory.
+
+## Readings
+
+`since` and `until` are optional UTC timestamps with an offset. The window is `[since, until)`. A null `since` starts at `retained_from`. A null `until` is the time of the call. `series` and `container_series` refuse a window of more than 300 steps (`WINDOW_TOO_WIDE`).
+
+| RPC | Role |
+|-----|------|
+| `summary` | Current machine and aggregates for the window. |
+| `series` | Stored points of one host metric. |
+| `zombie_processes` | Zombies grouped by parent. |
+| `process` | One process by pid. |
+| `list_path` | Immediate entries of an allowlisted directory. `scope` is `disk_usage` or `browse`. |
+| `disk_top` | Heaviest immediate children under a `disk_usage` path. |
+| `read_file` | Line range of an allowlisted text file. |
+| `search` | Name and content matches under a `browse` path. |
+| `containers` | Current container inventory. |
+| `container_summary` | CPU and memory aggregates for the window. |
+| `container_series` | Stored points of `cpu_percent` or `mem_bytes`. |
+| `container_events` | Docker events in the window, newest 300 at most. |
+| `container_inspect` | Deployment fields of one container. |
+
+Host metrics: `cpu_percent`, `load1`, `cpu_iowait_percent`, `mem_available_bytes`, `swap_used_bytes`, `process_count`, `zombie_count`, `swap_in_pages`, `swap_out_pages`, `fs_used_percent`, `disk_read_bytes`, `disk_write_bytes`, `net_rx_errors`, `net_tx_errors`, `net_rx_drops`, `net_tx_drops`, `tcp_retransmissions`, `tcp_resets`. `fs_used_percent`, the disk counters, and the interface counters take a `subject`.
+
 When `publish` raises `AmqpDisconnectedError`, that `alert.normalized` attempt is skipped.
 
 ## Run
@@ -78,7 +104,7 @@ docker run --rm \
   --config /config/kontiki-host.yaml
 ```
 
-Adjust mounts and `app.host.proc_path` / `net_path` / `monitored_filesystems` / `inspection` as in [docs/kontiki-host.md](../../docs/kontiki-host.md). From a checkout:
+In a container, set `app.host.proc_path`, `net_path`, and `monitored_filesystems` to the mount points. From a checkout:
 
 ```bash
 poetry run kontiki-host \
