@@ -30,13 +30,14 @@ Feature: Expose host disk subscription catalog via RPC
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
-          disk:
-            category: kontiki.host
-            poll_interval_seconds: 8
-            warning_used_percent: 90
-            critical_used_percent: 95
+          alerting:
+            disk:
+              category: kontiki.host
+              poll_interval_seconds: 8
+              warning_used_percent: 90
+              critical_used_percent: 95
       """
     When I call the RPC get_alert_subscription_catalog on the kontiki-host with the following arguments
       """
@@ -134,12 +135,13 @@ Feature: Expose host disk subscription catalog via RPC
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
-          disk:
-            poll_interval_seconds: 8
-            warning_used_percent: 90
-            critical_used_percent: 95
+          alerting:
+            disk:
+              poll_interval_seconds: 8
+              warning_used_percent: 90
+              critical_used_percent: 95
       """
     When I call the RPC get_alert_subscription_catalog on the kontiki-host with the following arguments
       """

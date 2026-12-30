@@ -40,6 +40,26 @@ class ContainerNotFound(Exception):
     code = "CONTAINER_NOT_FOUND"
 
 
+class DiskUsageDisabled(Exception):
+    code = "DISK_USAGE_DISABLED"
+
+
+class BrowseDisabled(Exception):
+    code = "BROWSE_DISABLED"
+
+
+class PathNotAllowed(Exception):
+    code = "PATH_NOT_ALLOWED"
+
+
+class SensitivePath(Exception):
+    code = "SENSITIVE_PATH"
+
+
+class NotTextFile(Exception):
+    code = "NOT_TEXT_FILE"
+
+
 # -----
 # Window
 # -----

@@ -122,6 +122,7 @@ class KontikiMonitorService:
                 alert.attributes.get("resolution"),
             )
             await self._publish_alert_normalized(alert)
+            await self.journal.note_alert(alert)
 
     @task(interval=FLEET_POLL_INTERVAL_CONFIG_KEY, immediate=False)
     async def poll_fleet_state(self):
@@ -245,12 +246,14 @@ class KontikiMonitorService:
         await self.journal.fail(payload)
 
     @task(
-        cron="app.observer.analysis.auto.cron",
+        cron="app.observer.analysis.auto.scheduled.cron",
         use_config=True,
-        enabled_if_present="app.observer.analysis.auto",
+        enabled_if_present="app.observer.analysis.auto.scheduled",
     )
     async def auto(self):
         """Start the system auto reading from the last ready cursor."""
+        if not self.journal.scheduled_enabled():
+            return
         await self.journal.open_run(origin="auto")
 
     @task(
@@ -272,6 +275,7 @@ class KontikiMonitorService:
             alert.alert_id,
         )
         await self._publish_alert_normalized(alert)
+        await self.journal.note_alert(alert)
 
     async def _publish_alert_normalized(self, alert):
         try:

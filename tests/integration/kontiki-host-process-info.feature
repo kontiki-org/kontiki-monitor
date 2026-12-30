@@ -34,7 +34,7 @@ Feature: Read one host process by PID
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems: []
+          monitored_filesystems: []
       """
 
   Scenario: A process returns its parent, name, command and namespace PID

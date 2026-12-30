@@ -30,14 +30,15 @@ Feature: List currently open disk alerts on kontiki-host
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /mnt/root
             - /mnt/var
-          disk:
-            category: kontiki.host
-            poll_interval_seconds: 8
-            warning_used_percent: 90
-            critical_used_percent: 95
+          alerting:
+            disk:
+              category: kontiki.host
+              poll_interval_seconds: 8
+              warning_used_percent: 90
+              critical_used_percent: 95
       """
 
   Scenario: list_open_alerts is empty when occupation is below warning

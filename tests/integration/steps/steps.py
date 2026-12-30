@@ -88,7 +88,7 @@ def _present_instant(value):
     return abs(datetime.now(timezone.utc) - parsed) <= timedelta(minutes=5)
 
 
-def _since_24h(actual, parent):
+def _since_hours(actual, parent, hours):
     if not isinstance(parent, dict):
         return False
     until = parent.get("until")
@@ -97,7 +97,7 @@ def _since_24h(actual, parent):
     if not isinstance(until, str) or not isinstance(actual, str):
         return False
     return datetime.fromisoformat(actual) == datetime.fromisoformat(until) - timedelta(
-        hours=24
+        hours=hours
     )
 
 
@@ -112,9 +112,19 @@ def _normalize_actual_for_placeholders(expected, actual, binds=None, parent=None
         if actual == binds["run_id"]:
             return expected
         return actual
+    if expected == "[RUN_ID_2]":
+        if actual == binds.get("run_id"):
+            return actual
+        if "run_id_2" not in binds:
+            binds["run_id_2"] = actual
+        if actual == binds["run_id_2"]:
+            return expected
+        return actual
     if expected == "[TIMESTAMP]" and _present_instant(actual):
         return expected
-    if expected == "[SINCE:24h]" and _since_24h(actual, parent):
+    if expected == "[SINCE:24h]" and _since_hours(actual, parent, 24):
+        return expected
+    if expected == "[SINCE:1h]" and _since_hours(actual, parent, 1):
         return expected
     if isinstance(expected, dict) and isinstance(actual, dict):
         normalized = {}

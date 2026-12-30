@@ -34,7 +34,7 @@ READMES = {
 
 DESCRIPTIONS = {
     "kontiki-monitor": "Kontiki monitor service.",
-    "kontiki-host": "Kontiki host facts and disk alerts.",
+    "kontiki-host": "Kontiki host facts, disk alerts, and filesystem inspection.",
 }
 
 

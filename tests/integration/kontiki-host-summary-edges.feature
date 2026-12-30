@@ -34,7 +34,7 @@ Feature: Read a stored zero, a negative delta, a boot, and a short series
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems: []
+          monitored_filesystems: []
       """
     When the host takes a sample from the following reading
       """
@@ -196,7 +196,7 @@ Feature: Read a stored zero, a negative delta, a boot, and a short series
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems: []
+          monitored_filesystems: []
       """
     When the host takes a sample from the following reading
       """
@@ -358,7 +358,7 @@ Feature: Read a stored zero, a negative delta, a boot, and a short series
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems: []
+          monitored_filesystems: []
       """
     When the host takes a sample from the following reading
       """
@@ -492,7 +492,7 @@ Feature: Read a stored zero, a negative delta, a boot, and a short series
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems:
+          monitored_filesystems:
             - /data
             - /var
       """

@@ -33,7 +33,7 @@ Feature: An incomplete kontiki-host block prevents start
       """
     Then the kontiki-host fails to start
 
-  Scenario: disk null prevents start
+  Scenario: alerting null prevents start
     When I start the kontiki-host with the following configuration
       """
       kontiki:
@@ -62,9 +62,9 @@ Feature: An incomplete kontiki-host block prevents start
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
-          disk: null
+          alerting: null
       """
     Then the kontiki-host fails to start
 
@@ -97,13 +97,13 @@ Feature: An incomplete kontiki-host block prevents start
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
         docker: null
       """
     Then the kontiki-host fails to start
 
-  Scenario: disk without poll_interval_seconds prevents start
+  Scenario: alerting.disk without poll_interval_seconds prevents start
     When I start the kontiki-host with the following configuration
       """
       kontiki:
@@ -132,11 +132,12 @@ Feature: An incomplete kontiki-host block prevents start
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
-          disk:
-            warning_used_percent: 90
-            critical_used_percent: 95
+          alerting:
+            disk:
+              warning_used_percent: 90
+              critical_used_percent: 95
       """
     Then the kontiki-host fails to start
 
@@ -169,7 +170,7 @@ Feature: An incomplete kontiki-host block prevents start
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
         docker: {}
       """
@@ -204,16 +205,17 @@ Feature: An incomplete kontiki-host block prevents start
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
-          disk:
-            poll_interval_seconds: 30
-            warning_used_percent: 90
-            critical_used_percent: 80
+          alerting:
+            disk:
+              poll_interval_seconds: 30
+              warning_used_percent: 90
+              critical_used_percent: 80
       """
     Then the kontiki-host fails to start
 
-  Scenario: an empty filesystems list with a disk block prevents start
+  Scenario: an empty monitored_filesystems list with an alerting.disk block prevents start
     When I start the kontiki-host with the following configuration
       """
       kontiki:
@@ -242,11 +244,12 @@ Feature: An incomplete kontiki-host block prevents start
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems: []
-          disk:
-            poll_interval_seconds: 30
-            warning_used_percent: 90
-            critical_used_percent: 95
+          monitored_filesystems: []
+          alerting:
+            disk:
+              poll_interval_seconds: 30
+              warning_used_percent: 90
+              critical_used_percent: 95
       """
     Then the kontiki-host fails to start
 
@@ -278,10 +281,11 @@ Feature: An incomplete kontiki-host block prevents start
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
-          disk:
-            poll_interval_seconds: 30
+          alerting:
+            disk:
+              poll_interval_seconds: 30
       """
     Then the kontiki-host fails to start
 
@@ -314,10 +318,11 @@ Feature: An incomplete kontiki-host block prevents start
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /
           unexpected: 1
-          disk:
-            poll_interval_seconds: 30
+          alerting:
+            disk:
+              poll_interval_seconds: 30
       """
     Then the kontiki-host fails to start

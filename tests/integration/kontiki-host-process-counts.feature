@@ -34,7 +34,7 @@ Feature: Historize process and zombie counts on each host sample
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems: []
+          monitored_filesystems: []
       """
 
   Scenario: Process and zombie counts become period gauges

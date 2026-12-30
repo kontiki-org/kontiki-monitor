@@ -26,8 +26,11 @@
 #       run_timeout_seconds: 900
 #       recover_interval_seconds: 60
 #       auto:
-#         cron: "0 7 * * *"
-#         prompt: /etc/kontiki-monitor/prompts/reading.md
+#         on_incident: false
+#         scheduled:
+#           enabled: true
+#           cron: "0 7 * * *"
+#           prompt: /etc/kontiki-monitor/prompts/reading.md
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -92,10 +95,17 @@ class LogsConfig(BaseModel):
     max_lines: int = Field(gt=0)
 
 
-class AutoConfig(BaseModel):
+class ScheduledConfig(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    enabled: bool = True
     cron: str = Field(min_length=1)
     prompt: str = Field(min_length=1)
+
+
+class AutoConfig(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    on_incident: bool = False
+    scheduled: ScheduledConfig = None
 
 
 class AnalysisConfig(BaseModel):

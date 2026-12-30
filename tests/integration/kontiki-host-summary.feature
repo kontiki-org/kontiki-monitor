@@ -34,7 +34,7 @@ Feature: Summarise host measurements over a period
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems:
+          monitored_filesystems:
             - /data
       """
 

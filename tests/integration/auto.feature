@@ -42,8 +42,9 @@ Feature: The auto reading follows the cron
             run_timeout_seconds: 900
             recover_interval_seconds: 3600
             auto:
-              cron: "* * * * *"
-              prompt: "[CURRENT_DIR]/prompts/reading.md"
+              scheduled:
+                cron: "* * * * *"
+                prompt: "[CURRENT_DIR]/prompts/reading.md"
       """
 
   Scenario: The cron records an auto reading

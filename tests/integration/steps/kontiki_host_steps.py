@@ -16,6 +16,7 @@ from tests.integration.steps.steps import (
 from tests.support.disk_fixture import start_kontiki_host_disk_container
 from tests.support.fake_docker import FakeDocker
 from tests.support.harness import start_kontiki_subprocess
+from tests.support.host_fs_fixture import write_filesystem_tree
 from tests.support.host_proc_fixture import write_host_processes
 from tests.support.kontiki_host_runner import (
     control_call,
@@ -109,7 +110,8 @@ def step_kontiki_host_fails_to_start(context):
 
 @when("I call the RPC {method_name} on the kontiki-host with the following arguments")
 def step_call_kontiki_host_rpc(context, method_name):
-    payload = json.loads(context.text.strip()) if context.text else {}
+    raw = _expand_current_dir(context, context.text.strip()) if context.text else "{}"
+    payload = json.loads(raw) if raw else {}
     context.last_rpc_error = None
     try:
         context.last_rpc_result = context.runner.call(
@@ -130,7 +132,8 @@ def step_kontiki_host_rpc_succeeds(context):
 
 @then("the kontiki-host RPC response is")
 def step_kontiki_host_rpc_response_is(context):
-    expected = json.loads(context.text.strip()) if context.text else {}
+    raw = _expand_current_dir(context, context.text.strip()) if context.text else "{}"
+    expected = json.loads(raw) if raw else {}
     actual = _payload_as_dict(context.last_rpc_result)
     _assert_payload_matches(expected, actual, context.placeholders)
 
@@ -165,6 +168,12 @@ def step_host_sample(context):
 @when("the following processes are present on the host")
 def step_processes_present(context):
     write_host_processes(context.kontiki_host_proc_path, json.loads(context.text))
+
+
+@when('the following filesystem tree exists under "{root}"')
+def step_filesystem_tree_exists(context, root):
+    path = _expand_current_dir(context, root)
+    write_filesystem_tree(path, json.loads(context.text))
 
 
 @when("the Docker daemon reports the following containers")

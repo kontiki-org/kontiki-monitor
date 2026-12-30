@@ -1,8 +1,8 @@
 @kontiki_host
-Feature: Disk alerts stay off without a disk block
+Feature: Disk alerts stay off without an alerting.disk block
 
   @disk
-  Scenario: A full filesystem publishes no disk alert when the disk block is omitted
+  Scenario: A full filesystem publishes no disk alert when alerting.disk is omitted
     Given the kontiki-host is running with the following configuration
       """
       kontiki:
@@ -31,7 +31,7 @@ Feature: Disk alerts stay off without a disk block
         retention_hours: 168
         sample_interval_seconds: 60
         host:
-          filesystems:
+          monitored_filesystems:
             - /mnt/root
             - /mnt/var
       """

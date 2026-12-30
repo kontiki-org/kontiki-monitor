@@ -34,7 +34,7 @@ Feature: List zombie processes grouped by parent
         host:
           proc_path: "[CURRENT_DIR]/proc"
           net_path: "[CURRENT_DIR]/proc/net"
-          filesystems: []
+          monitored_filesystems: []
       """
 
   Scenario: No zombie leaves an empty group list
